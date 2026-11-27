@@ -44,6 +44,7 @@ class SyncLog extends Model
             'order.imported' => 'Pedido importado',
             'order.updated' => 'Pedido atualizado pelo canal',
             'order.removed_duplicate' => 'Duplicado removido',
+            'order.discarded' => 'Pedido recusado descartado',
             'orders.sync' => 'Varredura de pedidos',
             'products.sync' => 'Sincronização de catálogo',
             'webhook.failed' => 'Webhook falhou',
