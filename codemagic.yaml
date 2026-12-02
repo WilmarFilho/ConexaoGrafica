@@ -61,3 +61,51 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: false
+
+  # App "Monres" (Flutter, pasta monres-app), conta Apple da NKW, mesma chave de API (conexao_asc)
+  # e mesmo certificado de distribuição da Conexão Editora.
+  # Antes do primeiro build: registrar o identificador us.monres.app (Developer → Identifiers → +)
+  # e criar o app no App Store Connect (Meus apps → + → Novo app) com esse bundle.
+  # Depois de criado, preencher APP_STORE_APPLE_ID com o ID da Apple do app para numerar os builds.
+  monres-ios-release:
+    name: Monres · iOS (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: monres-app
+    integrations:
+      app_store_connect: conexao_asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: us.monres.app
+      vars:
+        APP_STORE_APPLE_ID: "" # ID da Apple do app Monres (App Store Connect → Informações do app)
+      flutter: 3.41.4
+      xcode: 26.5
+      cocoapods: default
+    scripts:
+      - name: Pacotes do Flutter
+        script: flutter pub get
+      - name: Usar os perfis de assinatura
+        script: xcode-project use-profiles
+      - name: Gerar o IPA (build = último do App Store Connect + 1)
+        script: |
+          set -e
+          ULTIMO=0
+          if [ -n "${APP_STORE_APPLE_ID:-}" ]; then
+            ULTIMO=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          fi
+          case "$ULTIMO" in ''|*[!0-9]*) ULTIMO=0 ;; esac
+          NOVO=$((ULTIMO + 1))
+          echo "Build número $NOVO (último no App Store Connect: $ULTIMO)"
+          flutter build ipa --release --build-number="$NOVO" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - monres-app/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
