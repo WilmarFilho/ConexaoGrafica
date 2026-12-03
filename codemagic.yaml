@@ -78,8 +78,9 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: us.monres.app
-      vars:
-        APP_STORE_APPLE_ID: "" # ID da Apple do app Monres (App Store Connect → Informações do app)
+      # Depois de criar o app no App Store Connect, acrescentar aqui (o Codemagic não aceita valor vazio):
+      # vars:
+      #   APP_STORE_APPLE_ID: 1234567890 # ID da Apple do app Monres (Informações do app)
       flutter: 3.41.4
       xcode: 26.5
       cocoapods: default
