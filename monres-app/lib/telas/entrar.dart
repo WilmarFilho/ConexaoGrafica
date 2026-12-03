@@ -217,6 +217,10 @@ class _TelaEntrarState extends State<TelaEntrar> {
               TextFormField(
                 controller: _senha,
                 obscureText: !_ver,
+                // Mesmo com a senha visível, o teclado não corrige, não sugere e não põe maiúscula.
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
                 autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _entrar(),
@@ -507,6 +511,10 @@ class _TelaCadastroState extends State<TelaCadastro> {
               TextFormField(
                 controller: _senha,
                 obscureText: !_ver,
+                // Mesmo com a senha visível, o teclado não corrige, não sugere e não põe maiúscula.
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.none,
                 autofillHints: const [AutofillHints.newPassword],
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
