@@ -22,6 +22,7 @@ require_once __DIR__.'/inc/dados.php';
 require_once __DIR__.'/inc/api.php';
 require_once __DIR__.'/inc/citacoes.php';
 require_once __DIR__.'/inc/seo.php';
+require_once __DIR__.'/inc/sitemap.php';
 require_once __DIR__.'/inc/compra.php';
 require_once __DIR__.'/inc/loja.php';
 require_once __DIR__.'/inc/visual.php';
