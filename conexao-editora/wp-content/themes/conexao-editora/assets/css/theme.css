@@ -34,8 +34,13 @@
 
   --fonte: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
 
-  /* 1600px de conteúdo (Figma "Site - Conexão Editora", quadro de 1920) mais 20px de respiro de cada lado */
-  --container: 1640px;
+  /* 1600px de conteúdo (Figma "Site - Conexão Editora", quadro de 1920). O respiro lateral é o
+     mesmo do rodapé em todas as seções: cresce com a tela (24px no celular, 96px no máximo). */
+  --conteudo: 1600px;
+  --respiro: clamp(24px, 5vw, 96px);
+  --container: calc(var(--conteudo) + 2 * var(--respiro));
+  /* onde começa o conteúdo numa faixa de largura total (banner, carrossel até a borda) */
+  --margem-conteudo: max(var(--respiro), calc((100% - var(--conteudo)) / 2));
   --raio: 10px;
   --raio-grande: 16px;
   --sombra-card: 0 6px 20px rgba(15, 45, 70, .08);
@@ -115,7 +120,7 @@ button {
   width: 100%;
   max-width: var(--container);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-inline: var(--respiro);
 }
 
 .tela-leitor {
@@ -496,7 +501,7 @@ button {
   min-height: var(--altura-hero, 560px);
   padding-block: 46px 44px;
   /* o conteúdo começa alinhado com o logo, na margem da página */
-  padding-left: max(20px, calc((100% - var(--container)) / 2 + 20px));
+  padding-left: var(--margem-conteudo);
   padding-right: 20px;
   background: var(--azul-escuro) url("../img/menu-painel.png") right center / cover no-repeat;
   box-shadow: 0 18px 30px rgba(15, 45, 70, .18);
@@ -556,7 +561,18 @@ button {
   padding: 7px 0;
 }
 
-/* painel de autores: foto e nome */
+/* painel de autores: foto e nome. Só a altura do conteúdo (não cobre o banner inteiro) e
+   sem a grade de 3 colunas da página /autores/, que tem a mesma classe `autores-grade` e
+   prendia a lista num terço da largura, empilhando as fotos até a seção seguinte. */
+.menu-principal .sub-menu--autores {
+  min-height: 0;
+  padding-block: 36px 34px;
+}
+
+.menu-principal .sub-menu--autores .autores-grade {
+  display: block;
+}
+
 .menu-principal .sub-menu--autores .autores-lista {
   display: flex;
   flex-wrap: wrap;
@@ -589,7 +605,7 @@ button {
 }
 
 .menu-principal .sub-menu--autores .botao {
-  margin-top: 46px;
+  margin-top: 30px;
 }
 
 /* a seta do item aberto vira para cima */
@@ -637,7 +653,7 @@ button {
 .hero__grade {
   /* o texto fica alinhado ao container; as capas vão até a borda direita do banner */
   max-width: none;
-  padding-inline: max(20px, calc((100% - var(--container)) / 2 + 20px)) 0;
+  padding-inline: var(--margem-conteudo) 0;
   height: 560px;
   display: grid;
   grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
@@ -715,7 +731,7 @@ button {
   gap: 7px;
   margin-top: 18px;
   /* centrados sob a parte das capas que fica dentro do container */
-  padding-right: calc(max(0px, (100vw - var(--container)) / 2) + 20px);
+  padding-right: max(var(--respiro), calc((100vw - var(--conteudo)) / 2));
 }
 
 .hero__pontos button {
@@ -908,9 +924,9 @@ button {
   scroll-snap-type: x proximity;
   /* começa alinhado com o conteúdo da página e segue até a borda da tela */
   padding: 18px 0 30px;
-  padding-left: max(20px, calc((100% - var(--container)) / 2));
+  padding-left: var(--margem-conteudo);
   /* o encaixe respeita o recuo: sem isto o primeiro card cola na borda ao carregar */
-  scroll-padding-left: max(20px, calc((100% - var(--container)) / 2));
+  scroll-padding-left: var(--margem-conteudo);
   scrollbar-width: none;
   /* o fade na direita mostra que dá para rolar */
   -webkit-mask-image: linear-gradient(to right, #000 82%, transparent 100%);
@@ -2115,6 +2131,28 @@ button {
   align-content: start;
 }
 
+/* No computador a grade tem a altura da tela (menos título e rodapé da seção), até o
+   tamanho do layout: com a proporção fixa dos cartões ela passava de 770px e não cabia
+   num notebook. A foto cobre o cartão, então ele aceita a altura que sobrar. */
+@media (min-width: 921px) {
+  .conteudos__grade {
+    height: clamp(400px, calc(100vh - 240px), 652px);
+    align-items: stretch;
+  }
+
+  .conteudos__grade > .card-post--grande,
+  .conteudos__coluna > .card-post {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+
+  .conteudos__coluna {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+    min-height: 0;
+  }
+}
+
 .card-post {
   position: relative;
   border-radius: 14px;
@@ -2364,7 +2402,7 @@ button {
 .rodape__base {
   /* rodapé em largura total: sem o limite do container, só a margem lateral */
   max-width: none;
-  padding-inline: clamp(24px, 5vw, 96px);
+  padding-inline: var(--respiro);
 }
 
 .rodape__grade {
@@ -7482,7 +7520,7 @@ textarea.campo__entrada {
   }
 
   .destaque .carrossel__seta--ant {
-    left: max(12px, calc((100% - var(--container)) / 2 - 22px));
+    left: max(12px, calc(var(--margem-conteudo) - 42px));
   }
 
   .destaque .carrossel__seta--prox {
@@ -7541,7 +7579,7 @@ textarea.campo__entrada {
   .menu-principal .sub-menu--categorias .subcategorias {
     position: absolute;
     top: 46px;
-    left: calc(max(20px, calc((100% - var(--container)) / 2 + 20px)) + min(440px, 40vw) + 60px);
+    left: calc(var(--margem-conteudo) + min(440px, 40vw) + 60px);
     display: none;
     min-width: 280px;
     min-height: 260px;

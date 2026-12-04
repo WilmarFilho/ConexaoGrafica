@@ -21,7 +21,7 @@ $selo = get_template_directory().'/assets/img/selo.png';
     <div class="container publique__grade">
         <div class="publique__texto">
             <h2>Publique conosco</h2>
-            <p>Transformarmos seu manuscrito em um livro de qualidade. Oferecemos apoio editorial completo, revisão, projeto gráfico, diagramação, impressão e distribuição.</p>
+            <p>Transformamos seu manuscrito em um livro de qualidade. Oferecemos apoio editorial completo, revisão, projeto gráfico, diagramação, impressão e distribuição.</p>
             <a class="btn btn--escuro" href="<?php echo esc_url(home_url('/publique-conosco/')); ?>">Saiba mais</a>
         </div>
 

@@ -46,7 +46,7 @@ $avisos = [
 
     <section class="publique-hero">
         <div class="publique-hero__texto">
-            <h1>Transformarmos seu manuscrito<br>em <strong>livro de qualidade.</strong></h1>
+            <h1>Transformamos seu manuscrito<br>em <strong>livro de qualidade.</strong></h1>
             <p>Apoiamos autores em todas as etapas da publicação, com profissionalismo, cuidado e paixão por livros.</p>
 
             <div class="publique-hero__acoes">
