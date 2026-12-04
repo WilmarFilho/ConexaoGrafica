@@ -21,6 +21,7 @@ require_once get_template_directory().'/inc/faq.php';
 require_once get_template_directory().'/inc/ajuda.php';
 require_once get_template_directory().'/inc/manuscrito.php';
 require_once get_template_directory().'/inc/catalogo.php';
+require_once get_template_directory().'/inc/seo.php';
 require_once get_template_directory().'/inc/categorias.php';
 require_once get_template_directory().'/inc/produto.php';
 require_once get_template_directory().'/inc/livro.php';

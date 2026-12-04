@@ -419,6 +419,12 @@ function conexao_doi_termo_pessoa(array $pessoa): int
         update_term_meta($termo_id, CONEXAO_DOI_META_PESSOA_HUB, $hub_person_id);
     }
 
+    // minicurrículo aprovado no Hub vira a biografia do perfil, só se o perfil ainda não tem uma
+    $bio = trim((string) ($pessoa['bio'] ?? ''));
+    if ($bio !== '' && trim((string) get_term_field('description', $termo_id, 'autor', 'raw')) === '') {
+        wp_update_term($termo_id, 'autor', ['description' => $bio]);
+    }
+
     $orcid = trim((string) ($pessoa['orcid'] ?? ''));
 
     if ($orcid !== '') {

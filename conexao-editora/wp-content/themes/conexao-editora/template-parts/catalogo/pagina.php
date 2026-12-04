@@ -56,13 +56,25 @@ if ($arquivo && ! $busca && ! conexao_filtro_selecionado('cat')) {
     $rotulo_filtro = '';
 }
 
+// perfil de autor (/autores/<slug>/): nome no título e biografia (auditoria de SEO, P1·06)
+$autor_arquivo = conexao_autor_do_arquivo();
+if ($autor_arquivo && ! $busca && ! conexao_filtro_selecionado('autor')) {
+    $rotulo_filtro = '';
+}
+
 $procurado = $busca ?: $rotulo_filtro;
 $encontrados = (int) $wp_query->found_posts;
 $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
 ?>
 <div class="container pagina pagina--catalogo">
     <?php
-    if ($arquivo && ! $procurado) {
+    if ($autor_arquivo && ! $procurado) {
+        $pagina_autores = get_page_by_path('autores');
+        conexao_trilha($autor_arquivo->name, [[
+            'url' => $pagina_autores ? get_permalink($pagina_autores) : home_url('/autores/'),
+            'texto' => 'Autores',
+        ]]);
+    } elseif ($arquivo && ! $procurado) {
         $passos = [['url' => wc_get_page_permalink('shop'), 'texto' => 'Catálogo']];
         foreach (array_reverse(get_ancestors($arquivo->term_id, 'product_cat', 'taxonomy')) as $ancestral) {
             $pai = get_term($ancestral, 'product_cat');
@@ -89,6 +101,8 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
                     <?php
                     if ($procurado) {
                         echo esc_html(sprintf('Resultados para “%s”', $procurado));
+                    } elseif ($autor_arquivo) {
+                        echo esc_html($autor_arquivo->name);
                     } elseif ($arquivo) {
                         echo esc_html(conexao_titulo_categoria($arquivo));
                     } else {
@@ -105,6 +119,14 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
             <?php if ($procurado) : ?>
                 <p class="catalogo-topo__conta">
                     <?php printf('%02d %s', $encontrados, $encontrados === 1 ? 'livro encontrado' : 'livros encontrados'); ?>
+                </p>
+            <?php elseif ($autor_arquivo) : ?>
+                <?php $bio = trim(wp_strip_all_tags((string) $autor_arquivo->description)); ?>
+                <?php if ($bio !== '') : ?>
+                    <p class="catalogo-topo__bio"><?php echo esc_html($bio); ?></p>
+                <?php endif; ?>
+                <p class="catalogo-topo__conta">
+                    <?php printf('%02d %s', $encontrados, $encontrados === 1 ? 'livro publicado pela Conexão Editora' : 'livros publicados pela Conexão Editora'); ?>
                 </p>
             <?php elseif ($arquivo) : ?>
                 <?php $intro = trim(wp_strip_all_tags((string) $arquivo->description)); ?>
@@ -170,7 +192,7 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
                     <button type="submit" aria-label="Buscar"><?php conexao_the_icon('lupa', 18); ?></button>
                 </form>
 
-                <form class="catalogo__ordem" method="get" action="<?php echo esc_url($arquivo ? (string) get_term_link($arquivo) : wc_get_page_permalink('shop')); ?>">
+                <form class="catalogo__ordem" method="get" action="<?php echo esc_url(($arquivo ?: $autor_arquivo) ? (string) get_term_link($arquivo ?: $autor_arquivo) : wc_get_page_permalink('shop')); ?>">
                     <label class="tela-leitor" for="catalogo-ordem">Ordenar por</label>
                     <select class="campo__entrada campo__entrada--select" id="catalogo-ordem" name="orderby" onchange="this.form.submit()">
                         <?php foreach (conexao_ordenacoes() as $valor => $rotulo) : ?>

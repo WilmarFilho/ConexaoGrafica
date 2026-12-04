@@ -262,10 +262,11 @@ function conexao_link_catalogo(array $trocas): string
     $atual = $_GET; // phpcs:ignore WordPress.Security.NonceVerification
     unset($atual['paged']);
 
-    // na página da categoria, os outros filtros continuam dentro dela
-    $arquivo = conexao_categoria_do_arquivo();
-    if ($arquivo && ! array_key_exists('cat', $trocas) && empty($atual['cat'])) {
-        $atual['cat'] = [$arquivo->slug];
+    // na página da categoria (ou do autor), os outros filtros continuam dentro dela
+    foreach (['cat' => conexao_categoria_do_arquivo(), 'autor' => conexao_autor_do_arquivo()] as $chave => $arquivo) {
+        if ($arquivo && ! array_key_exists($chave, $trocas) && empty($atual[$chave])) {
+            $atual[$chave] = [$arquivo->slug];
+        }
     }
 
     foreach ($trocas as $chave => $valor) {
@@ -301,6 +302,19 @@ function conexao_categorias_marcadas(): array
     $arquivo = conexao_categoria_do_arquivo();
 
     return ($escolhidas || ! $arquivo) ? $escolhidas : [$arquivo->slug];
+}
+
+/** Termos marcados num grupo de filtro; na página da categoria ou do autor, ele mesmo. */
+function conexao_marcados(string $chave): array
+{
+    if ($chave === 'cat') {
+        return conexao_categorias_marcadas();
+    }
+
+    $escolhidos = conexao_filtro_selecionado($chave);
+    $autor = $chave === 'autor' ? conexao_autor_do_arquivo() : null;
+
+    return ($escolhidos || ! $autor) ? $escolhidos : [$autor->slug];
 }
 
 /** "Livros de ultrassonografia", "Livros de história de Goiás". */

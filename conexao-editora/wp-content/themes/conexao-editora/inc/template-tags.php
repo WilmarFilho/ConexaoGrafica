@@ -175,10 +175,34 @@ function conexao_autores(WC_Product $produto): string
     return implode(', ', wp_list_pluck($termos, 'name'));
 }
 
+/**
+ * Rótulo e nomes de quem responde pelo livro no card. Com a página do livro (Hub), segue
+ * o papel registrado lá: obra coletiva mostra os organizadores (auditoria de SEO, P1·06).
+ *
+ * @return array{0: string, 1: string}
+ */
+function conexao_responsaveis_card(WC_Product $produto): array
+{
+    if (function_exists('conexao_doi_publicacao_do_produto') && function_exists('conexao_doi_livro')
+        && ($livro_id = conexao_doi_publicacao_do_produto($produto->get_id()))) {
+        $livro = conexao_doi_livro($livro_id);
+        $pessoas = conexao_doi_organizadores($livro);
+
+        if ($pessoas) {
+            return [conexao_doi_rotulo_responsaveis($livro), implode(', ', wp_list_pluck($pessoas, 'name'))];
+        }
+    }
+
+    $termos = get_the_terms($produto->get_id(), 'autor');
+    $nomes = ($termos && ! is_wp_error($termos)) ? wp_list_pluck($termos, 'name') : [];
+
+    return [count($nomes) > 1 ? 'Autores' : 'Autor', implode(', ', $nomes)];
+}
+
 /** Cartão de livro usado na home e nas listagens. */
 function conexao_card_produto(WC_Product $produto, bool $com_preco_antigo = true): void
 {
-    $autores = conexao_autores($produto);
+    [$rotulo_autores, $autores] = conexao_responsaveis_card($produto);
     $imagem = $produto->get_image('woocommerce_thumbnail', ['class' => 'card-livro__capa']);
     ?>
     <article class="card-livro">
@@ -189,7 +213,7 @@ function conexao_card_produto(WC_Product $produto, bool $com_preco_antigo = true
             <a href="<?php echo esc_url($produto->get_permalink()); ?>"><?php echo esc_html($produto->get_name()); ?></a>
         </h3>
         <?php if ($autores) : ?>
-            <p class="card-livro__autores">Autores: <?php echo esc_html($autores); ?></p>
+            <p class="card-livro__autores"><?php echo esc_html($rotulo_autores); ?>: <?php echo esc_html($autores); ?></p>
         <?php endif; ?>
         <p class="card-livro__preco">
             <?php echo wp_kses_post($produto->get_price_html()); ?>
