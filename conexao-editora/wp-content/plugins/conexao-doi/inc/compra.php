@@ -252,13 +252,24 @@ function conexao_doi_caixa_compra(int $livro_id, bool $compacta = false, bool $f
                 <?php endforeach; ?>
             </div>
         <?php else : ?>
-            <?php $principal = $compraveis[0]; ?>
+            <?php
+            // ?attribute_pa_formato=e-book abre a aba daquele formato, como no formulário do
+            // WooCommerce (é o endereço de cada oferta no JSON-LD)
+            $pedido = isset($_GET['attribute_pa_formato']) ? sanitize_title(wp_unslash($_GET['attribute_pa_formato'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+            $ativa = 0;
+            foreach ($compraveis as $i => $oferta) {
+                if ($pedido !== '' && conexao_doi_formato_da_modalidade($oferta['modality']) === $pedido) {
+                    $ativa = $i;
+                    break;
+                }
+            }
+            ?>
             <?php if (count($compraveis) > 1) : ?>
                 <div class="doi-compra__abas" role="tablist" aria-label="Formato">
                     <?php foreach ($compraveis as $i => $oferta) : ?>
-                        <button class="doi-compra__aba<?php echo $i === 0 ? ' e-ativa' : ''; ?>" type="button" role="tab"
+                        <button class="doi-compra__aba<?php echo $i === $ativa ? ' e-ativa' : ''; ?>" type="button" role="tab"
                                 id="doi-oferta-aba-<?php echo $i; ?>" aria-controls="doi-oferta-<?php echo $i; ?>"
-                                aria-selected="<?php echo $i === 0 ? 'true' : 'false'; ?>" tabindex="<?php echo $i === 0 ? '0' : '-1'; ?>">
+                                aria-selected="<?php echo $i === $ativa ? 'true' : 'false'; ?>" tabindex="<?php echo $i === $ativa ? '0' : '-1'; ?>">
                             <?php echo esc_html(conexao_doi_rotulo_modalidade($oferta['modality'])); ?>
                         </button>
                     <?php endforeach; ?>
@@ -267,7 +278,7 @@ function conexao_doi_caixa_compra(int $livro_id, bool $compacta = false, bool $f
 
             <?php foreach ($compraveis as $i => $oferta) : ?>
                 <div class="doi-oferta" id="doi-oferta-<?php echo $i; ?>" role="<?php echo count($compraveis) > 1 ? 'tabpanel' : 'group'; ?>"
-                     <?php echo count($compraveis) > 1 ? 'aria-labelledby="doi-oferta-aba-'.$i.'"' : ''; ?><?php echo $i > 0 ? ' hidden' : ''; ?>>
+                     <?php echo count($compraveis) > 1 ? 'aria-labelledby="doi-oferta-aba-'.$i.'"' : ''; ?><?php echo $i !== $ativa ? ' hidden' : ''; ?>>
                     <?php if ($oferta['preco_html']) : ?>
                         <p class="doi-oferta__preco">
                             <span class="doi-oferta__valor"><?php echo wp_kses_post($oferta['preco_html']); ?></span>

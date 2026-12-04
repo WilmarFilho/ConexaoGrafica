@@ -323,17 +323,36 @@ function conexao_doi_json_ld(array $c, string $url, string $capa, string $descri
         $saida = ['@context' => 'https://schema.org'] + conexao_doi_json_ld_livro($livro, $url, $capa, $descricao);
         $ofertas = [];
 
+        // auditoria de SEO (P1·05): uma oferta por formato com preço, cada uma com o próprio
+        // endereço (a página do livro com a aba do formato aberta) e o SKU da variação.
+        // A canonical continua sendo a página do livro, sem parâmetro.
+        $formatos_livro = ['ebook' => 'https://schema.org/EBook']; // a encadernação do impresso não está no cadastro
         foreach (conexao_doi_ofertas($c['post']->ID) as $oferta) {
-            if ($oferta['disponivel'] && $oferta['preco'] > 0) {
-                $ofertas[] = [
-                    '@type' => 'Offer',
-                    'price' => number_format($oferta['preco'], 2, '.', ''),
-                    'priceCurrency' => function_exists('get_woocommerce_currency') ? get_woocommerce_currency() : 'BRL',
-                    'availability' => 'https://schema.org/InStock',
-                    'url' => $oferta['loja'] ?: $url,
-                    'name' => conexao_doi_rotulo_modalidade($oferta['modality']),
-                ];
+            if (! $oferta['disponivel'] || $oferta['preco'] <= 0 || $oferta['externo']) {
+                continue;
             }
+
+            $item = [
+                '@type' => 'Offer',
+                'name' => conexao_doi_rotulo_modalidade($oferta['modality']),
+                'url' => ($formato = conexao_doi_formato_da_modalidade($oferta['modality'])) !== '' ? add_query_arg('attribute_pa_formato', $formato, $url) : $url,
+                'price' => number_format($oferta['preco'], 2, '.', ''),
+                'priceCurrency' => function_exists('get_woocommerce_currency') ? get_woocommerce_currency() : 'BRL',
+                'availability' => 'https://schema.org/InStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'seller' => ['@type' => 'Organization', 'name' => (string) ($livro['publisher'] ?? '') ?: 'Conexão Editora'],
+            ];
+
+            $sku = $oferta['produto'] ? (string) $oferta['produto']->get_sku() : '';
+            if ($sku !== '') {
+                $item['sku'] = $sku;
+            }
+
+            if (isset($formatos_livro[$oferta['modality']])) {
+                $item['itemOffered'] = ['@type' => 'Book', 'bookFormat' => $formatos_livro[$oferta['modality']], 'name' => conexao_doi_titulo_completo($livro)];
+            }
+
+            $ofertas[] = $item;
         }
 
         if ($ofertas) {
