@@ -46,7 +46,7 @@ $mostrar = 8;
             continue;
         }
 
-        $selecionados = conexao_filtro_selecionado($chave);
+        $selecionados = $chave === 'cat' ? conexao_categorias_marcadas() : conexao_filtro_selecionado($chave);
         // na árvore, "ver todas" esconde depois da oitava categoria principal, não no meio de um grupo
         $limite = $niveis ? (array_keys(array_filter($niveis, static fn ($n) => $n === 0))[$mostrar] ?? PHP_INT_MAX) : $mostrar;
         ?>

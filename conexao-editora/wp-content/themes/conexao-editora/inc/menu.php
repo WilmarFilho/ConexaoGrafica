@@ -46,7 +46,7 @@ class Conexao_Menu_Walker extends Walker_Nav_Menu
     }
 }
 
-/** Subcategorias de uma categoria principal, cada uma levando ao catálogo já filtrado. */
+/** Subcategorias de uma categoria principal, cada uma levando à página da categoria. */
 function conexao_subcategorias_menu(int $categoria): string
 {
     $filhas = get_terms(['taxonomy' => 'product_cat', 'parent' => $categoria, 'hide_empty' => true]);
@@ -58,15 +58,17 @@ function conexao_subcategorias_menu(int $categoria): string
     $ordem = static fn (WP_Term $t): int => (int) get_term_meta($t->term_id, 'order', true);
     usort($filhas, static fn (WP_Term $a, WP_Term $b): int => [$ordem($a), $a->name] <=> [$ordem($b), $b->name]);
 
-    $loja = class_exists('WooCommerce') ? wc_get_page_permalink('shop') : home_url('/loja/');
     $itens = '';
 
+    // cada especialidade leva à página própria dela (auditoria de SEO, P1·04)
     foreach ($filhas as $filha) {
-        $itens .= sprintf(
-            '<li><a href="%s">%s</a></li>',
-            esc_url(add_query_arg(['cat' => [$filha->slug]], $loja)),
-            esc_html($filha->name)
-        );
+        $link = get_term_link($filha);
+
+        if (is_wp_error($link)) {
+            continue;
+        }
+
+        $itens .= sprintf('<li><a href="%s">%s</a></li>', esc_url($link), esc_html($filha->name));
     }
 
     return '<ul class="subcategorias">'.$itens.'</ul>';

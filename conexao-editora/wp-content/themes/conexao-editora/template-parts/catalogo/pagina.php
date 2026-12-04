@@ -50,13 +50,29 @@ if (! $rotulo_filtro && ($vitrines_escolhidas = conexao_destaques_selecionados()
     $rotulo_filtro = conexao_destaques_catalogo()[$vitrines_escolhidas[0]];
 }
 
+// página própria da categoria (/product-category/...): título, trilha e introdução dela
+$arquivo = conexao_categoria_do_arquivo();
+if ($arquivo && ! $busca && ! conexao_filtro_selecionado('cat')) {
+    $rotulo_filtro = '';
+}
+
 $procurado = $busca ?: $rotulo_filtro;
 $encontrados = (int) $wp_query->found_posts;
 $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
 ?>
 <div class="container pagina pagina--catalogo">
     <?php
-    if ($procurado) {
+    if ($arquivo && ! $procurado) {
+        $passos = [['url' => wc_get_page_permalink('shop'), 'texto' => 'Catálogo']];
+        foreach (array_reverse(get_ancestors($arquivo->term_id, 'product_cat', 'taxonomy')) as $ancestral) {
+            $pai = get_term($ancestral, 'product_cat');
+            $link = $pai instanceof WP_Term ? get_term_link($pai) : '';
+            if ($link && ! is_wp_error($link)) {
+                $passos[] = ['url' => $link, 'texto' => $pai->name];
+            }
+        }
+        conexao_trilha($arquivo->name, $passos);
+    } elseif ($procurado) {
         conexao_trilha($procurado, [[
             'url' => wc_get_page_permalink('shop'),
             'texto' => 'Busca',
@@ -71,9 +87,13 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
             <div class="catalogo-topo__linha">
                 <h1<?php echo $procurado ? ' class="catalogo-topo__resultado"' : ''; ?>>
                     <?php
-                    echo $procurado
-                        ? esc_html(sprintf('Resultados para “%s”', $procurado))
-                        : 'Catálogo';
+                    if ($procurado) {
+                        echo esc_html(sprintf('Resultados para “%s”', $procurado));
+                    } elseif ($arquivo) {
+                        echo esc_html(conexao_titulo_categoria($arquivo));
+                    } else {
+                        echo 'Catálogo';
+                    }
                     ?>
                 </h1>
 
@@ -85,6 +105,17 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
             <?php if ($procurado) : ?>
                 <p class="catalogo-topo__conta">
                     <?php printf('%02d %s', $encontrados, $encontrados === 1 ? 'livro encontrado' : 'livros encontrados'); ?>
+                </p>
+            <?php elseif ($arquivo) : ?>
+                <?php $intro = trim(wp_strip_all_tags((string) $arquivo->description)); ?>
+                <p><?php
+                    echo esc_html($intro ?: sprintf(
+                        '%s publicados pela Conexão Editora, em impresso e e-book. Use os filtros para refinar por formato, autor ou coleção.',
+                        conexao_titulo_categoria($arquivo)
+                    ));
+                ?></p>
+                <p class="catalogo-topo__conta">
+                    <?php printf('%02d %s', $encontrados, $encontrados === 1 ? 'livro' : 'livros'); ?>
                 </p>
             <?php else : ?>
                 <p>Explore nosso catálogo completo e encontre livros por tema, autor, coleção ou palavra-chave.<br>
@@ -102,15 +133,19 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
     </div>
 
     <?php if ($categorias_destaque && ! is_wp_error($categorias_destaque)) : ?>
+        <?php
+        // sem outro filtro na tela, a categoria leva direto à página dela (sem passar pelo 301)
+        $sem_outros_filtros = array_diff(array_keys(array_filter($_GET, static fn ($v) => $v !== '' && $v !== [])), ['cat']) === []; // phpcs:ignore WordPress.Security.NonceVerification
+        ?>
         <section class="catalogo-destaques">
             <h2>Categorias em destaque</h2>
 
             <ul>
                 <?php foreach ($categorias_destaque as $categoria) : ?>
-                    <?php $ativa = in_array($categoria->slug, conexao_filtro_selecionado('cat'), true); ?>
+                    <?php $ativa = in_array($categoria->slug, conexao_categorias_marcadas(), true); ?>
                     <li>
                         <a class="catalogo-destaque<?php echo $ativa ? ' catalogo-destaque--ativa' : ''; ?>"
-                           href="<?php echo esc_url(conexao_link_catalogo(['cat' => [$categoria->slug]])); ?>">
+                           href="<?php echo esc_url($sem_outros_filtros ? (string) get_term_link($categoria) : conexao_link_catalogo(['cat' => [$categoria->slug]])); ?>">
                             <?php
                             $svg = conexao_svg_categoria($categoria->slug);
                             echo $svg ?: conexao_icon(conexao_icone_categoria($categoria->slug), 34); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -135,7 +170,7 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
                     <button type="submit" aria-label="Buscar"><?php conexao_the_icon('lupa', 18); ?></button>
                 </form>
 
-                <form class="catalogo__ordem" method="get" action="<?php echo esc_url(wc_get_page_permalink('shop')); ?>">
+                <form class="catalogo__ordem" method="get" action="<?php echo esc_url($arquivo ? (string) get_term_link($arquivo) : wc_get_page_permalink('shop')); ?>">
                     <label class="tela-leitor" for="catalogo-ordem">Ordenar por</label>
                     <select class="campo__entrada campo__entrada--select" id="catalogo-ordem" name="orderby" onchange="this.form.submit()">
                         <?php foreach (conexao_ordenacoes() as $valor => $rotulo) : ?>

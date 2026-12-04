@@ -262,6 +262,12 @@ function conexao_link_catalogo(array $trocas): string
     $atual = $_GET; // phpcs:ignore WordPress.Security.NonceVerification
     unset($atual['paged']);
 
+    // na página da categoria, os outros filtros continuam dentro dela
+    $arquivo = conexao_categoria_do_arquivo();
+    if ($arquivo && ! array_key_exists('cat', $trocas) && empty($atual['cat'])) {
+        $atual['cat'] = [$arquivo->slug];
+    }
+
     foreach ($trocas as $chave => $valor) {
         if ($valor === null) {
             unset($atual[$chave]);
@@ -275,3 +281,96 @@ function conexao_link_catalogo(array $trocas): string
 
     return $atual ? add_query_arg(array_map('rawurlencode_deep', $atual), $base) : $base;
 }
+
+/** Categoria de produto da página de arquivo (/product-category/...), se for o caso. */
+function conexao_categoria_do_arquivo(): ?WP_Term
+{
+    if (! (function_exists('is_product_category') && is_product_category())) {
+        return null;
+    }
+
+    $termo = get_queried_object();
+
+    return $termo instanceof WP_Term ? $termo : null;
+}
+
+/** Categorias marcadas na tela: as do filtro ou, na página da categoria, ela mesma. */
+function conexao_categorias_marcadas(): array
+{
+    $escolhidas = conexao_filtro_selecionado('cat');
+    $arquivo = conexao_categoria_do_arquivo();
+
+    return ($escolhidas || ! $arquivo) ? $escolhidas : [$arquivo->slug];
+}
+
+/** "Livros de ultrassonografia", "Livros de história de Goiás". */
+function conexao_titulo_categoria(WP_Term $termo): string
+{
+    $nome = mb_strtolower($termo->name);
+    $nome = strtr($nome, ['goiás' => 'Goiás', 'brasil' => 'Brasil', 'ufg' => 'UFG']);
+
+    return 'Livros de '.$nome;
+}
+
+/** Só o filtro de uma categoria (sem busca, preço, formato...) na loja. */
+function conexao_filtro_so_categoria(): ?WP_Term
+{
+    if (! (function_exists('is_shop') && is_shop()) || is_search()) {
+        return null;
+    }
+
+    $parametros = array_filter($_GET, static fn ($v) => $v !== '' && $v !== []); // phpcs:ignore WordPress.Security.NonceVerification
+    $cats = conexao_filtro_selecionado('cat');
+
+    if (array_keys($parametros) !== ['cat'] || count($cats) !== 1) {
+        return null;
+    }
+
+    $termo = get_term_by('slug', $cats[0], 'product_cat');
+
+    return $termo instanceof WP_Term ? $termo : null;
+}
+
+/*
+ * Auditoria de SEO (P1·04): a especialidade tem um endereço só. /loja/?cat[]=x sem
+ * outro filtro vai (301) para /product-category/.../x/, mantendo a página; com outros
+ * filtros a listagem fica, mas a canonical aponta para a categoria.
+ */
+add_action('template_redirect', function (): void {
+    $termo = conexao_filtro_so_categoria();
+
+    if (! $termo) {
+        return;
+    }
+
+    $destino = get_term_link($termo);
+
+    if (is_wp_error($destino)) {
+        return;
+    }
+
+    $pagina = max(1, (int) get_query_var('paged'));
+    if ($pagina > 1) {
+        $destino = trailingslashit($destino).'page/'.$pagina.'/';
+    }
+
+    wp_safe_redirect($destino, 301);
+    exit;
+});
+
+add_filter('rank_math/frontend/canonical', function ($canonical) {
+    if (! (function_exists('is_shop') && is_shop()) || is_search()) {
+        return $canonical;
+    }
+
+    $cats = conexao_filtro_selecionado('cat');
+
+    if (count($cats) !== 1) {
+        return $canonical;
+    }
+
+    $termo = get_term_by('slug', $cats[0], 'product_cat');
+    $link = $termo ? get_term_link($termo) : '';
+
+    return ($link && ! is_wp_error($link)) ? $link : $canonical;
+});
