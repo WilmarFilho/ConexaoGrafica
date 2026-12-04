@@ -300,6 +300,9 @@ function conexao_doi_pessoas_cards(array $pessoas, string $titulo_nivel = 'h3'):
                     <?php echo conexao_doi_orcid_html($pessoa, true); // phpcs:ignore WordPress.Security.EscapeOutput ?>
                 </div>
                 <p class="doi-pessoa__afiliacao"><?php echo esc_html(conexao_doi_afiliacao_texto($pessoa['affiliation'] ?? null)); ?></p>
+                <?php if (! empty($pessoa['bio']) && is_string($pessoa['bio'])) : ?>
+                    <p class="doi-pessoa__bio"><?php echo esc_html($pessoa['bio']); ?></p>
+                <?php endif; ?>
                 <?php if ($url) : ?>
                     <a class="doi-pessoa__ir" href="<?php echo esc_url($url); ?>" aria-label="Página de <?php echo esc_attr((string) $pessoa['name']); ?>"><?php conexao_doi_icone('chevron', 18); ?></a>
                 <?php endif; ?>

@@ -290,7 +290,7 @@ get_header();
                             <?php conexao_doi_pessoas_cards($organizadores); ?>
                         <?php endif; ?>
                         <?php if ($autores_capitulos) : ?>
-                            <h3 class="livro-secao">Autores dos capítulos</h3>
+                            <h3 class="livro-secao"><?php echo esc_html($capitulos ? 'Autores dos capítulos' : 'Autores'); ?></h3>
                             <?php conexao_doi_pessoas_cards($autores_capitulos); ?>
                         <?php endif; ?>
                         <?php if (! $tem_doi) : ?>
