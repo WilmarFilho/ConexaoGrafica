@@ -102,6 +102,35 @@ class ProcessImport implements ShouldBeUnique, ShouldQueue
         return [$front, $segmentation];
     }
 
+    /**
+     * Só a ficha: lê as páginas iniciais (obra e pessoas com minicurrículo) e para.
+     * Sem segmentação, capítulos nem resumo da IA: o livro do catálogo sem DOI usa a
+     * descrição já revisada da loja.
+     */
+    private function fichaOnly(Import $import, Analyzer $analyzer, array $pages, int $withText): void
+    {
+        $front = $analyzer->frontMatter($import->absolutePath(), $pages, withBio: true);
+        SyncLog::record(null, SyncLog::OUT, 'import.front_matter', $import,
+            sprintf('Obra "%s" (só ficha): %d pessoa(s), %d com minicurrículo', $front['data']['title'] ?? '?',
+                count($front['data']['contributors'] ?? []),
+                count(array_filter((array) ($front['data']['contributors'] ?? []), fn ($c) => filled($c['bio'] ?? null)))),
+            ['mode' => $front['mode'], 'pages' => $front['pages'], 'usage' => $analyzer->usage->toArray()['by_stage']['front_matter'] ?? null]);
+
+        $meta = ['original_name' => $import->original_name, 'pages' => count($pages), 'pages_with_text' => $withText];
+        $segmentation = ['offset' => null, 'anchors' => 0, 'chapters' => []];
+        $result = $analyzer->buildResult($meta, $front, $segmentation, []);
+        $result['mode'] = Import::MODE_FICHA;
+        $usage = $analyzer->usage->toArray();
+
+        $import->forceFill(['status' => Import::SUGGESTED, 'result' => $result, 'usage' => $usage, 'error' => null,
+            'checkpoint' => ['front' => $front]])->save();
+
+        SyncLog::record(null, SyncLog::OUT, 'import.suggested', $import,
+            sprintf('Ficha pronta: %d pessoa(s); %d chamada(s), US$ %s', count($result['people'] ?? []),
+                $usage['calls'], number_format($usage['cost_usd'], 2, ',', '.')),
+            ['summary' => $result['summary'], 'usage' => array_diff_key($usage, ['calls_log' => 1])]);
+    }
+
     private function run(Import $import, Analyzer $analyzer, PdfText $pdfText): void
     {
         $model = (string) config('hub.ai.model');
@@ -120,6 +149,12 @@ class ProcessImport implements ShouldBeUnique, ShouldQueue
 
         if ($pages === [] || $withText === 0) {
             throw new \RuntimeException('O PDF não tem camada de texto (parece digitalizado); OCR está fora do escopo desta versão.');
+        }
+
+        if ($import->isFichaOnly()) {
+            $this->fichaOnly($import, $analyzer, $pages, $withText);
+
+            return;
         }
 
         // Retomada: leitura da obra e segmentação já pagas numa execução anterior

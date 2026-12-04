@@ -53,7 +53,7 @@ class Analyzer
      * @param  list<array{pdf_page:int, printed_page:?int, text:string}>  $pages
      * @return array{data:array, mode:string, pages:int}
      */
-    public function frontMatter(string $pdfPath, array $pages): array
+    public function frontMatter(string $pdfPath, array $pages, bool $withBio = false): array
     {
         $n = max(1, (int) config('hub.ai.front_matter_pages', 30));
         $slice = $this->slicer->firstPages($pdfPath, $n, count($pages));
@@ -77,7 +77,7 @@ class Analyzer
             // Duas chamadas: num livro grande (74 capítulos, 130 autores com minicurrículo)
             // obra + sumário + pessoas numa resposta só passava do limite de saída.
             $book = $this->frontMatterCall(Prompts::frontMatterBook(), $content('os dados da obra e o sumário'), 'front_matter', Schemas::frontMatterBook());
-            $people = $this->frontMatterCall(Prompts::frontMatterPeople(), $content('as pessoas (organizadores e autores)'), 'front_matter_people', Schemas::frontMatterPeople());
+            $people = $this->frontMatterCall(Prompts::frontMatterPeople($withBio), $content($withBio ? 'as pessoas (organizadores e autores) com o minicurrículo' : 'as pessoas (organizadores e autores)'), 'front_matter_people', Schemas::frontMatterPeople($withBio));
 
             $data = $book->data;
             $data['contributors'] = $people->data['contributors'] ?? [];
@@ -351,7 +351,7 @@ class Analyzer
             $outChapters[] = $bySeq[$seg['sequence']] ?? $this->chapterSkeleton($seg) + ['status' => 'pending'];
         }
 
-        if ($segmentation['offset'] === null) {
+        if ($segmentation['offset'] === null && $segmentation['chapters'] !== []) {
             $warnings[] = 'Nenhum número de página impresso foi reconhecido; as páginas impressas vieram só do sumário.';
         }
         $lost = count(array_filter($outChapters, fn ($c) => $c['pdf_first_page'] === null));
@@ -417,6 +417,7 @@ class Analyzer
                 'sequence' => ++$seq[$role],
                 'affiliation' => $aff ? ['name' => $aff, 'city' => $c['city'] ?? null, 'state' => $c['state'] ?? null, 'country' => $c['country'] ?? ($c['state'] ?? null ? 'BR' : null)] : null,
                 'affiliation_text' => $aff,
+                'bio' => $this->cleanText($c['bio'] ?? null),
                 'evidence' => $c['evidence'] ?? null,
                 'confidence' => (float) ($c['confidence'] ?? 0),
                 'needs_review' => $needs,

@@ -42,6 +42,12 @@ class Import extends Model
         self::ERROR => 'Erro',
     ];
 
+    /** Lê a obra e analisa capítulo por capítulo (livro com DOI). */
+    public const MODE_FULL = 'full';
+
+    /** Lê só as páginas iniciais: dados da obra e pessoas com minicurrículo (livro sem DOI). */
+    public const MODE_FICHA = 'ficha';
+
     /** Pasta no disco `local` (storage/app/private). */
     public const DIR = 'imports';
 
@@ -217,17 +223,29 @@ class Import extends Model
         return count(array_filter($this->proposal()['chapters'] ?? [], fn ($c) => ! empty($c['approved'])));
     }
 
-    /** Obra aprovada e todos os capítulos (ao menos um) aprovados. */
+    /** Importação que lê só a ficha (páginas iniciais), sem capítulos. */
+    public function isFichaOnly(): bool
+    {
+        return $this->mode === self::MODE_FICHA;
+    }
+
+    /** Obra aprovada e todos os capítulos (ao menos um) aprovados; na só-ficha basta a obra. */
     public function isFullyApproved(): bool
     {
+        if ($this->isFichaOnly()) {
+            return $this->bookApproved();
+        }
+
         return $this->bookApproved() && $this->chaptersCount() > 0 && $this->approvedChaptersCount() === $this->chaptersCount();
     }
 
     /** "obra aprovada, 3 de 7 capítulos aprovados" */
     public function approvalSummary(): string
     {
-        return ($this->bookApproved() ? 'obra aprovada' : 'obra ainda não aprovada')
-            .sprintf(', %d de %d capítulo(s) aprovado(s)', $this->approvedChaptersCount(), $this->chaptersCount());
+        $book = $this->bookApproved() ? 'obra aprovada' : 'obra ainda não aprovada';
+
+        return $this->isFichaOnly() ? $book.' (só a ficha, sem capítulos)'
+            : $book.sprintf(', %d de %d capítulo(s) aprovado(s)', $this->approvedChaptersCount(), $this->chaptersCount());
     }
 
     /** Custo estimado em US$ (imports.usage). */
@@ -237,7 +255,7 @@ class Import extends Model
     }
 
     /** Guarda um PDF no disco privado e cria o registro em `received`. */
-    public static function receive(string $sourcePath, ?string $originalName = null, ?int $userId = null, ?int $bookId = null): self
+    public static function receive(string $sourcePath, ?string $originalName = null, ?int $userId = null, ?int $bookId = null, string $mode = self::MODE_FULL): self
     {
         $originalName = $originalName ?: basename($sourcePath);
         $name = self::DIR.'/'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4)).'.pdf';
@@ -250,6 +268,7 @@ class Import extends Model
             'original_name' => $originalName,
             'size' => filesize($sourcePath),
             'status' => self::RECEIVED,
+            'mode' => in_array($mode, [self::MODE_FULL, self::MODE_FICHA], true) ? $mode : self::MODE_FULL,
             'created_by' => $userId,
         ]);
     }

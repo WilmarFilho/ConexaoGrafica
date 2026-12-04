@@ -427,6 +427,18 @@ function conexao_doi_termo_pessoa(array $pessoa): int
         delete_term_meta($termo_id, CONEXAO_DOI_META_PESSOA_ORCID);
     }
 
+    // Minicurrículo do Hub vira a "Biografia" do autor só quando ela está vazia:
+    // a escrita à mão no painel do WordPress nunca é trocada.
+    $bio = trim((string) ($pessoa['bio'] ?? ''));
+
+    if ($bio !== '') {
+        $atual = get_term($termo_id, 'autor');
+
+        if ($atual instanceof WP_Term && trim((string) $atual->description) === '') {
+            wp_update_term($termo_id, 'autor', ['description' => $bio]);
+        }
+    }
+
     return $termo_id;
 }
 

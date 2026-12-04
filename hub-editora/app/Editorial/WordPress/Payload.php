@@ -102,7 +102,7 @@ class Payload
 
     public static function contributor(Contribution $c): array
     {
-        return [
+        $out = [
             'hub_person_id' => $c->person_id,
             'name' => $c->person?->name,
             'sort_name' => $c->person?->sort_name,
@@ -111,6 +111,13 @@ class Payload
             'sequence' => (int) $c->sequence,
             'affiliation' => $c->affiliation(),
         ];
+
+        // Minicurrículo (importação só-ficha): campo opcional, só vai quando existe.
+        if (filled($c->person?->bio)) {
+            $out['bio'] = (string) $c->person->bio;
+        }
+
+        return $out;
     }
 
     /** Sumário: seções na ordem em que aparecem, cada uma com os ids dos capítulos. */

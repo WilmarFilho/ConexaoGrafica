@@ -156,11 +156,15 @@ class Integrator
                 }
             } elseif ($empty) {
                 continue; // atualiza só o que a proposta trouxe
-            } elseif (in_array($field, ['abstract', 'keywords'], true) && ($b[$field.'_source'] ?? null) === 'ai' && filled($book->{$field})) {
-                continue; // sugestão da IA não troca o que já estava cadastrado no livro
+            } elseif (in_array($field, ['abstract', 'keywords'], true) && (($b[$field.'_source'] ?? null) === 'ai' || $import->isFichaOnly()) && filled($book->{$field})) {
+                continue; // sugestão da IA (e a ficha) não troca o que já estava cadastrado no livro
             } else {
                 $book->{$field} = $value;
             }
+        }
+
+        if ($creating && $import->isFichaOnly()) {
+            $book->registers_doi = false; // só a ficha: livro do catálogo, sem DOI
         }
 
         $book->save();
@@ -178,6 +182,11 @@ class Integrator
 
             $person = $this->person($c);
             $this->bookPeople[$i] = $person;
+
+            // Minicurrículo lido na importação só-ficha: preenche, nunca troca o que já existe.
+            if (filled($bio = $this->text($c['bio'] ?? null)) && blank($person->bio)) {
+                $person->update(['bio' => $bio]);
+            }
 
             $institution = $this->institution($c['affiliation'] ?? null) ?? $this->findInstitution($c['affiliation_text'] ?? null);
             $role = array_key_exists($c['role'] ?? '', Contribution::ROLES) ? $c['role'] : 'author';

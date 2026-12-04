@@ -42,8 +42,12 @@ TXT;
     }
 
     /** Segunda chamada da obra: só as pessoas, com evidência curta (livro grande tem centenas). */
-    public static function frontMatterPeople(): string
+    public static function frontMatterPeople(bool $withBio = false): string
     {
+        $bio = $withBio ? "\n".<<<'TXT'
+- bio: quando as páginas trouxerem o minicurrículo da pessoa (seções "Sobre os autores", "Organizadores", "Colaboradores" ou similares), copie-o fiel ao texto em até 600 caracteres, cortando no fim de uma frase; sem minicurrículo impresso, bio = null. Não invente nem complete dados. A regra de ser econômico vale para evidence e notes, não para bio.
+TXT : '';
+
         return self::RULES."\n\n".<<<'TXT'
 Material: as páginas iniciais de um livro (capa, folha de rosto, ficha catalográfica, corpo editorial, organizadores e autores, sumário). O documento enviado começa na página 1 do PDF, então a posição de cada página no documento é o número da página do PDF a informar em pdf_page.
 
@@ -51,7 +55,7 @@ Nesta chamada, extraia só as pessoas (a obra e o sumário são extraídos em ou
 - Organizadores, coordenadores e editores (role editor) e autores (role author) listados nas páginas iniciais, TODOS, na ordem impressa, cada um com a instituição principal resumida. Corpo editorial, conselho e revisores técnicos não entram.
 - Em listas de autores com minicurrículo, a instituição é a do vínculo principal (onde trabalha ou estuda); ignore o restante do currículo.
 - A lista pode ser longa: seja econômico. Em evidence.excerpt use só o nome e a instituição como impressos (até 100 caracteres) e não repita informação em notes.
-TXT;
+TXT.$bio;
     }
 
     /** @param  list<string>  $bookContributors  "Nome — Instituição" das pessoas já identificadas na obra */

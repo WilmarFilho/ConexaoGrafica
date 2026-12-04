@@ -13,6 +13,8 @@ use Illuminate\Console\Command;
  *   php artisan hub:importar-pdf livro.pdf                  guarda o PDF e põe na fila
  *   php artisan hub:importar-pdf livro.pdf --sincrono       processa agora e mostra a proposta
  *   php artisan hub:importar-pdf livro.pdf --livro=12       liga a um livro já cadastrado
+ *   php artisan hub:importar-pdf livro.pdf --so-ficha       só as páginas iniciais (obra e autores com
+ *                                                           minicurrículo), sem capítulos: livro sem DOI
  *
  * Sem OPENAI_API_KEY só avisa. A proposta fica em imports.result; nada vai para
  * books/chapters sem a aprovação na tela de revisão.
@@ -21,7 +23,8 @@ class ImportPdfCommand extends Command
 {
     protected $signature = 'hub:importar-pdf {arquivo : Caminho do PDF}
         {--livro= : ID do livro já cadastrado a que a importação pertence}
-        {--sincrono : Processa agora, sem fila, e mostra o resumo da proposta}';
+        {--sincrono : Processa agora, sem fila, e mostra o resumo da proposta}
+        {--so-ficha : Lê só a ficha (obra e autores com minicurrículo), sem capítulos; para livro sem DOI}';
 
     protected $description = 'Lê um livro em PDF com IA e monta a proposta de cadastro (livro, capítulos, pessoas)';
 
@@ -46,7 +49,8 @@ class ImportPdfCommand extends Command
         }
 
         $livro = $this->option('livro') !== null ? (int) $this->option('livro') : null;
-        $import = Import::receive($path, basename($path), null, $livro);
+        $mode = $this->option('so-ficha') ? Import::MODE_FICHA : Import::MODE_FULL;
+        $import = Import::receive($path, basename($path), null, $livro, $mode);
         SyncLog::record(null, SyncLog::IN, 'import.received', $import,
             sprintf('%s (%s KB) recebido pela linha de comando', $import->original_name, number_format($import->size / 1024, 0, ',', '.')),
             ['file' => $import->file_path, 'book_id' => $livro]);
@@ -89,7 +93,8 @@ class ImportPdfCommand extends Command
             ['Tipo', $book['type'] ?? '—'],
             ['Editora / cidade / ano', implode(' / ', array_filter([$book['publisher'] ?? null, $book['publication_place'] ?? null, $book['publication_year'] ?? null])) ?: '—'],
             ['ISBN impresso / e-book', implode(' / ', array_filter([$book['isbn_print'] ?? null, $book['isbn_ebook'] ?? null])) ?: '—'],
-            ['Pessoas da obra', count($book['contributors'] ?? [])],
+            ['Pessoas da obra', sprintf('%d (%d com minicurrículo)', count($book['contributors'] ?? []), count(array_filter($book['contributors'] ?? [], fn ($c) => filled($c['bio'] ?? null))))],
+            ['Modo', $import->isFichaOnly() ? 'só ficha (sem capítulos, sem DOI)' : 'completo'],
             ['Capítulos', sprintf('%d (%d analisados, %d para revisão, %d falharam)', $r['summary']['chapters'] ?? 0, $r['summary']['analyzed'] ?? 0, $r['summary']['needs_review'] ?? 0, $r['summary']['failed'] ?? 0)],
             ['Resumos', sprintf('%d do PDF, %d sugeridos pela IA', $r['summary']['abstracts_from_pdf'] ?? 0, $r['summary']['abstracts_from_ai'] ?? 0)],
             ['Páginas', sprintf('%s no PDF, deslocamento impresso %s', $r['source']['pages'] ?? '?', $r['source']['page_offset'] ?? '?')],

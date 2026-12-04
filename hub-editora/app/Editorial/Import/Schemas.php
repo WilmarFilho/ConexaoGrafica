@@ -25,10 +25,10 @@ class Schemas
         return $schema;
     }
 
-    public static function frontMatterPeople(): array
+    public static function frontMatterPeople(bool $withBio = false): array
     {
         return self::object([
-            'contributors' => self::list(self::contributor(true), 'Organizadores e autores listados nas páginas iniciais, todos, na ordem impressa'),
+            'contributors' => self::list(self::contributor(true, $withBio), 'Organizadores e autores listados nas páginas iniciais, todos, na ordem impressa'),
             'notes' => self::nullable('string', 'Avisos para o revisor humano (nomes ilegíveis, dúvidas de instituição)'),
         ]);
     }
@@ -123,7 +123,7 @@ class Schemas
         ]);
     }
 
-    private static function contributor(bool $withRole): array
+    private static function contributor(bool $withRole, bool $withBio = false): array
     {
         $props = [
             'name' => self::str('Nome completo como impresso'),
@@ -136,6 +136,9 @@ class Schemas
             'evidence' => self::evidence(),
             'confidence' => self::num('0 a 1'),
         ];
+        if ($withBio) {
+            $props['bio'] = self::nullable('string', 'Minicurrículo impresso da pessoa (seção de autores, colaboradores ou organizadores), em até 600 caracteres, fiel ao texto; null se o PDF não trouxer');
+        }
         if ($withRole) {
             $props['role'] = ['type' => 'string', 'enum' => ['editor', 'author', 'translator', 'other'],
                 'description' => 'editor = organizador/coordenador/editor; author = autor'];
