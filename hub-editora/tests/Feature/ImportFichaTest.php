@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Editorial\BookWorkflow;
 use App\Editorial\Import\Ai\AiGateway;
 use App\Editorial\Import\Integrator;
 use App\Editorial\WordPress\Payload;
@@ -116,6 +117,19 @@ class ImportFichaTest extends TestCase
 
         $payload = Payload::contributor($book->contributions()->with('person')->orderBy('sequence')->first());
         $this->assertSame(self::BIO, $payload['bio']);
+
+        // Sem DOI: autores sem ORCID/instituição e obra sem capítulos não travam a revisão.
+        $book->forceFill(['type' => 'edited_book'])->save();
+        $book->contributions()->update(['institution_id' => null, 'affiliation_text' => null]);
+        $items = collect(BookWorkflow::checklist($book->fresh()))->keyBy('key');
+        $this->assertSame('info', $items['contributors']['stage']);
+        $this->assertSame('info', $items['chapters']['stage']);
+
+        // Com DOI continuam travando.
+        $book->forceFill(['registers_doi' => true])->save();
+        $items = collect(BookWorkflow::checklist($book->fresh()))->keyBy('key');
+        $this->assertSame('review', $items['contributors']['stage']);
+        $this->assertSame('review', $items['chapters']['stage']);
     }
 
     public function test_ficha_does_not_replace_the_store_description_already_on_the_book(): void

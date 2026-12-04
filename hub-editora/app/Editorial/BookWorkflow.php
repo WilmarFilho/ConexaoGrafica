@@ -60,9 +60,13 @@ class BookWorkflow
             $add('doi', 'Prefixo e sufixo DOI', $doiOk, 'review', $doiOk ? $book->doi : 'Sufixo inválido ou já usado.');
         }
 
+        // ORCID/instituição e capítulos são exigência do registro na Crossref: no livro
+        // do catálogo sem DOI (importação só-ficha) viram aviso e não travam a revisão.
+        $doiOnly = $book->registersDoi() ? 'review' : 'info';
+
         $unpublishable = $book->contributions->reject(fn (Contribution $c) => $c->isPublishable());
         $add('contributors', 'Organizadores/autores com ORCID ou instituição',
-            $book->contributions->isNotEmpty() && $unpublishable->isEmpty(), 'review',
+            $book->contributions->isNotEmpty() && $unpublishable->isEmpty(), $book->contributions->isEmpty() ? 'review' : $doiOnly,
             $book->contributions->isEmpty() ? 'Nenhuma pessoa vinculada.' : ($unpublishable->isNotEmpty()
                 ? 'Sem ORCID nem instituição: '.$unpublishable->map(fn ($c) => $c->person?->name)->implode(', ')
                 : null));
@@ -70,7 +74,7 @@ class BookWorkflow
         $add('keywords', 'Palavras-chave', count($book->keywords ?? []) > 0, 'info');
 
         $chapters = $book->chapters;
-        $add('chapters', 'Capítulos cadastrados', $chapters->isNotEmpty(), $book->type === 'edited_book' ? 'review' : 'info',
+        $add('chapters', 'Capítulos cadastrados', $chapters->isNotEmpty(), $book->type === 'edited_book' ? $doiOnly : 'info',
             $chapters->isEmpty() ? 'Nenhum capítulo.' : $chapters->count().' capítulo(s)');
 
         if ($chapters->isNotEmpty()) {
