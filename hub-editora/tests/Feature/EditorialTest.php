@@ -271,6 +271,58 @@ class EditorialTest extends TestCase
         Queue::assertPushed(PublishBook::class, 1);
     }
 
+    public function test_test_markers_block_review_and_publishing_but_not_the_draft(): void
+    {
+        $this->assertNull(\App\Editorial\PlaceholderText::find('Teste ergométrico e teste de Schirmer na prática clínica.'), 'teste é termo médico');
+        $this->assertSame('Alteração de teste', \App\Editorial\PlaceholderText::find('Alteração de teste no uso da ultrassonografia'));
+        $this->assertNotNull(\App\Editorial\PlaceholderText::find('O texto definitivo virá na migração.'));
+        $this->assertNotNull(\App\Editorial\PlaceholderText::find('Lorem ipsum dolor'));
+        $this->assertNotNull(\App\Editorial\PlaceholderText::find('Descrição de exemplo. O texto definitivo vem na migração do catálogo.'));
+        $this->assertNull(\App\Editorial\PlaceholderText::find('Por exemplo, o texto definitivo da norma.'));
+
+        $editor = User::factory()->editor()->create();
+        $book = $this->tratado();
+        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null]);
+        $chapter = $book->chapters()->firstOrFail();
+
+        // o rascunho aceita o marcador; a revisão, não
+        $chapter->update(['abstract_approved' => 'Alteração de teste no uso da ultrassonografia.']);
+        $this->assertSame('Alteração de teste no uso da ultrassonografia.', $chapter->fresh()->abstract_approved);
+        $item = collect(BookWorkflow::checklist($book->fresh()))->firstWhere('key', 'placeholders');
+        $this->assertFalse($item['ok']);
+        $this->assertStringContainsString('capítulo '.$chapter->sequence.', resumo', $item['detail']);
+        $this->assertContains('Sem texto de teste (marcadores internos)', BookWorkflow::pending($book->fresh(), 'review'));
+
+        // aprovado e depois alterado: a republicação também trava
+        $chapter->update(['abstract_approved' => 'A ultrassonografia na prática.']);
+        $this->assertTrue(BookWorkflow::isReadyForReview($book->fresh()));
+        $book->update(['status' => 'approved']);
+        $chapter->update(['abstract_approved' => 'Alteração de teste no uso da ultrassonografia.']);
+
+        Queue::fake();
+        config(['hub.wordpress.url' => 'https://site.test', 'hub.wordpress.secret' => str_repeat('s', 64)]);
+        try {
+            BookWorkflow::requestPublish($book->fresh(), $editor);
+            $this->fail('publicou com texto de teste');
+        } catch (EditorialException $e) {
+            $this->assertStringContainsString('Alteração de teste', $e->getMessage());
+        }
+        Queue::assertNothingPushed();
+
+        // o job também recusa (republicação automática), sem chamar o site
+        \Illuminate\Support\Facades\Http::fake();
+        (new PublishBook($book->id))->handle();
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+        $this->assertSame('approved', $book->fresh()->status);
+        $this->assertSame(1, SyncLog::where('action', 'publish.failed')->count());
+
+        // outro livro do mesmo lote segue
+        $outro = $this->makeBook();
+        $outro->update(['status' => 'approved']);
+        BookWorkflow::requestPublish($outro->fresh(), $editor);
+        Queue::assertPushed(PublishBook::class, fn (PublishBook $j) => $j->bookId === $outro->id);
+    }
+
     public function test_approval_requires_every_chapter_approved_and_people_with_orcid_or_institution(): void
     {
         $revisor = User::factory()->revisor()->create();

@@ -23,7 +23,8 @@ class AiAccountProblem
 
     public const THROTTLE_HOURS = 6;
 
-    private const CREDIT_HINTS = ['credit balance is too low', 'insufficient_quota', 'exceeded your current quota', 'purchase credits'];
+    private const CREDIT_HINTS = ['credit balance is too low', 'insufficient_quota', 'exceeded your current quota', 'purchase credits',
+        'credit_balance_exhausted', 'no credits remaining'];
 
     private const KEY_HINTS = ['invalid x-api-key', 'invalid_api_key', 'incorrect api key', 'authentication_error', 'permission_error', 'api_key não configurada', 'chave da ia não configurada'];
 
@@ -31,7 +32,7 @@ class AiAccountProblem
     public static function detect(Throwable $e): ?string
     {
         for ($cur = $e; $cur !== null; $cur = $cur->getPrevious()) {
-            $text = mb_strtolower(get_class($cur).' '.$cur->getMessage());
+            $text = mb_strtolower(get_class($cur).' '.$cur->getMessage().' '.self::responseBody($cur));
             foreach (self::CREDIT_HINTS as $hint) {
                 if (str_contains($text, $hint)) {
                     return self::CREDIT;
@@ -48,6 +49,34 @@ class AiAccountProblem
         }
 
         return null;
+    }
+
+    /**
+     * Corpo da resposta HTTP guardada na exceção, se houver. O SDK da OpenAI lança
+     * RateLimitException ("Request rate limit has been exceeded.") para todo 429,
+     * inclusive saldo zerado; o motivo real (credit_balance_exhausted) só está no corpo.
+     */
+    private static function responseBody(Throwable $e): string
+    {
+        try {
+            $response = match (true) {
+                method_exists($e, 'getResponse') => $e->getResponse(),
+                isset($e->response) => $e->response,
+                default => null,
+            };
+            if (! $response instanceof \Psr\Http\Message\ResponseInterface) {
+                return '';
+            }
+
+            $body = $response->getBody();
+            if ($body->isSeekable()) {
+                $body->rewind();
+            }
+
+            return mb_substr((string) $body->getContents(), 0, 2000);
+        } catch (Throwable) {
+            return '';
+        }
     }
 
     public static function message(string $kind): string

@@ -3,6 +3,7 @@
 namespace App\Editorial\WordPress;
 
 use App\Editorial\Documents\PublishSheets;
+use App\Editorial\PlaceholderText;
 use App\Models\Book;
 use App\Models\Chapter;
 use App\Models\Person;
@@ -38,6 +39,14 @@ class PublishBook implements ShouldQueue
         if (! $book->canBePublished()) {
             SyncLog::record(null, SyncLog::OUT, 'publish.failed', $book,
                 "Livro em '{$book->statusLabel()}' não pode ir ao site: só aprovados", ['status' => $book->status], 'warning');
+
+            return;
+        }
+
+        // vale também para republicações automáticas (resultado da Crossref, fichas)
+        if ($placeholders = PlaceholderText::hits($book)) {
+            SyncLog::record(null, SyncLog::OUT, 'publish.failed', $book,
+                'Texto de teste no livro, não foi ao site: '.implode(' · ', $placeholders), ['placeholders' => $placeholders], 'warning');
 
             return;
         }

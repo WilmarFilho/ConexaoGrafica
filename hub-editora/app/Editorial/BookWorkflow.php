@@ -91,6 +91,10 @@ class BookWorkflow
         $add('licenses', 'Direitos autorais (licença)', License::normalize($book->licenses ?? []) !== [], 'info',
             'Sem licença, o site, a ficha e o DOI não informam os direitos autorais.');
 
+        $placeholders = PlaceholderText::hits($book);
+        $add('placeholders', 'Sem texto de teste (marcadores internos)', $placeholders === [], 'review',
+            $placeholders ? implode(' · ', $placeholders) : null);
+
         $add('commercial', 'Link de compra (produto Woo ou URL)',
             $book->commercialLinks->contains(fn ($l) => $l->enabled && $l->hasDestination()), 'info',
             'Sem link a página fica no ar, só sem o botão de compra.');
@@ -195,6 +199,11 @@ class BookWorkflow
         }
 
         self::assertStatus($book, Book::PUBLISHABLE, 'Só livros aprovados vão para o site');
+
+        // republicação não passa pelo checklist: o texto pode ter mudado depois da aprovação
+        if ($placeholders = PlaceholderText::hits($book)) {
+            throw new EditorialException('Texto de teste no livro, não vai ao site: '.implode(' · ', $placeholders).'.');
+        }
 
         if (! Client::isConfigured()) {
             throw new EditorialException('Site não configurado: defina CONEXAO_DOI_WP_URL e CONEXAO_DOI_WP_SECRET no .env do Hub.');

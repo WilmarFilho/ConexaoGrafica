@@ -260,7 +260,15 @@ class Import extends Model
         $originalName = $originalName ?: basename($sourcePath);
         $name = self::DIR.'/'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4)).'.pdf';
 
-        Storage::disk('local')->put($name, file_get_contents($sourcePath));
+        // Copia em fluxo: um PDF de 300 MB lido inteiro estourava o limite de memória do PHP.
+        $stream = fopen($sourcePath, 'rb');
+        try {
+            Storage::disk('local')->put($name, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
 
         return static::create([
             'book_id' => $bookId,

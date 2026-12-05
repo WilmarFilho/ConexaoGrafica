@@ -649,6 +649,26 @@ continua o texto.");
         }
     }
 
+    public function test_openai_credit_exhausted_behind_a_rate_limit_exception_is_not_retried(): void
+    {
+        // O SDK lança RateLimitException genérica; o motivo só vem no corpo do 429.
+        Sleep::fake();
+        $body = json_encode(['error' => ['code' => 'credit_balance_exhausted', 'type' => 'insufficient_quota',
+            'message' => 'You have no credits remaining. Add credits to continue using the API.']]);
+        $fake = new ClientFake([new RateLimitException(new PsrResponse(429, ['content-type' => 'application/json'], $body))]);
+        $schema = ['type' => 'object', 'properties' => ['t' => ['type' => 'string']], 'required' => ['t'], 'additionalProperties' => false];
+
+        try {
+            (new OpenAiGateway($fake))->structured('x', [['type' => 'input_text', 'text' => 'y']], 'chapter', $schema, 1024);
+            $this->fail('saldo zerado deveria falhar');
+        } catch (RateLimitException $e) {
+            $fake->assertSent(Responses::class, 1);
+            Sleep::assertNeverSlept();
+            $this->assertSame('credit', \App\Editorial\Import\Ai\AiAccountProblem::detect($e));
+        }
+        $this->assertNull(\App\Editorial\Import\Ai\AiAccountProblem::detect(new RateLimitException(new PsrResponse(429))), 'limite comum segue tentando');
+    }
+
     public function test_sdk_gateway_gives_up_after_the_retry_limit(): void
     {
         Sleep::fake();
