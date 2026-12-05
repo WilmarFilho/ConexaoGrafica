@@ -747,8 +747,50 @@
             }
         });
 
+        // impresso vendido em outro site: a opção existe e, escolhida, troca os botões
+        // da loja pelo botão que leva à página de compra (o link vem pronto do tema)
+        var caixaFormato = select.closest('[data-compra]');
+        var botaoFora = select.closest('form').querySelector('.compra__principal--fora');
+        var impressoFora = caixaFormato && caixaFormato.hasAttribute('data-impresso-fora') && botaoFora && !existentes['impresso'];
+        var entradaFora = null;
+
+        function sairDoImpressoFora() {
+            if (caixaFormato) {
+                caixaFormato.classList.remove('e-impresso-fora');
+            }
+        }
+
         Object.keys(rotulos).forEach(function (valor) {
             if (existentes[valor]) {
+                return;
+            }
+
+            if (valor === 'impresso' && impressoFora) {
+                var linhaFora = document.createElement('label');
+                linhaFora.className = 'formatos__opcao';
+                linhaFora.setAttribute('data-chave', valor);
+
+                entradaFora = document.createElement('input');
+                entradaFora.type = 'radio';
+                entradaFora.name = nome;
+                entradaFora.value = 'impresso-fora';
+                entradaFora.setAttribute('data-fora', '1');
+
+                var textoFora = document.createElement('span');
+                textoFora.textContent = rotulos[valor];
+
+                entradaFora.addEventListener('change', function () {
+                    // nenhum formato da loja fica escolhido: o WooCommerce limpa o preço e os botões
+                    select.value = '';
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    entradaFora.checked = true;
+                    caixaFormato.classList.add('e-impresso-fora');
+                });
+
+                linhaFora.appendChild(entradaFora);
+                linhaFora.appendChild(textoFora);
+                grupo.appendChild(linhaFora);
+
                 return;
             }
 
@@ -819,6 +861,10 @@
             grupo.querySelectorAll('input[type="radio"]').forEach(function (entrada) {
                 entrada.checked = entrada.value === select.value;
             });
+
+            if (select.value) {
+                sairDoImpressoFora();
+            }
         });
 
         var tabela = select.closest('.variations');
@@ -826,7 +872,8 @@
         tabela.hidden = true;
 
         if (!select.value) {
-            var primeira = grupo.querySelector('input[type="radio"]:not(:disabled)');
+            // a página abre no primeiro formato que a loja vende (o impresso de outro site não conta)
+            var primeira = grupo.querySelector('input[type="radio"]:not(:disabled):not([data-fora])');
 
             if (primeira) {
                 primeira.checked = true;

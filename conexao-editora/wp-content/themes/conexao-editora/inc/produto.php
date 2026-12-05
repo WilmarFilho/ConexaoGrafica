@@ -305,15 +305,15 @@ add_action('woocommerce_product_options_general_product_data', function (): void
         'type' => 'url',
         'placeholder' => 'https://',
         'desc_tip' => true,
-        'description' => 'Para o livro que a loja vende só em e-book: o endereço onde se compra o impresso (o site da SBUS, por exemplo). Aparece como um botão abaixo da compra, enquanto o impresso não estiver à venda na loja.',
+        'description' => 'Para o livro que a loja vende só em e-book: o endereço onde se compra o impresso (o site da SBUS, por exemplo). O formato Impresso continua na escolha de formato e, com ele escolhido, o botão de compra abre este endereço em outra aba. Vale enquanto o impresso não estiver à venda na loja.',
     ]);
 
     woocommerce_wp_text_input([
         'id' => '_conexao_texto_impresso',
         'label' => 'Texto do botão do impresso',
-        'placeholder' => 'Comprar o impresso no site oficial',
+        'placeholder' => 'Comprar no site oficial',
         'desc_tip' => true,
-        'description' => 'Só vale com o link acima. Em branco: "Comprar o impresso no site oficial".',
+        'description' => 'Só vale com o link acima. Em branco: "Comprar no site oficial".',
     ]);
 
     echo '</div>';
@@ -409,8 +409,9 @@ function conexao_venda_externa(WC_Product $produto): ?array
 }
 
 /**
- * Impresso vendido em outro site (os livros da SBUS): a loja vende só o e-book
- * e a caixa de compra ganha um botão que leva ao site onde o impresso é vendido.
+ * Impresso vendido em outro site (os livros da SBUS): a loja vende só o e-book.
+ * O formato Impresso continua na escolha de formato e, com ele escolhido, o botão
+ * de compra leva ao site onde o impresso é vendido, em vez de abrir o carrinho.
  * Vale enquanto o impresso não estiver à venda na loja.
  *
  * @return array{url: string, texto: string}|null
@@ -426,7 +427,7 @@ function conexao_impresso_externo(WC_Product $produto): ?array
 
     $texto = (string) get_post_meta($id, '_conexao_texto_impresso', true);
 
-    return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar o impresso no site oficial'];
+    return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar no site oficial'];
 }
 
 /** A loja entrega este livro pelo correio? (o impresso à venda; no livro sem formatos, o produto físico) */
@@ -473,6 +474,19 @@ add_action('woocommerce_after_add_to_cart_button', function (): void {
 
     if ($product instanceof WC_Product && $product->is_type('variable')) {
         conexao_botao_compra_principal($product, false);
+
+        // impresso vendido em outro site: o mesmo botão, no mesmo lugar, que em vez de
+        // abrir o carrinho leva à página de compra; o theme.js troca um pelo outro
+        // quando o formato "Impresso" é escolhido
+        $fora = conexao_impresso_externo($product);
+
+        if ($fora) {
+            printf(
+                '<a class="btn btn--azul btn--bloco compra__principal compra__principal--fora" href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+                esc_url($fora['url']),
+                esc_html($fora['texto'])
+            );
+        }
     }
 });
 

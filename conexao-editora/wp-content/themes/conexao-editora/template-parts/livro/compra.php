@@ -21,7 +21,7 @@ $impresso_fora = conexao_impresso_externo($produto);
 $GLOBALS['product'] = $produto;
 ?>
 <div class="livro-caixa">
-    <div class="compra livro-compra" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>">
+    <div class="compra livro-compra" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $impresso_fora ? ' data-impresso-fora="1"' : ''; ?>>
         <p class="livro-compra__preco" data-compra-preco><?php echo wp_kses_post(conexao_preco_livro($produto)); ?></p>
 
         <p class="livro-compra__parcelas" data-compra-parcelas>
@@ -33,6 +33,10 @@ $GLOBALS['product'] = $produto;
             }
             ?>
         </p>
+
+        <?php if ($impresso_fora) : ?>
+            <p class="livro-compra__fora-nota">O impresso é vendido em outro site. O botão abaixo abre a página de compra.</p>
+        <?php endif; ?>
 
         <?php if ($produto->is_type('variable')) : ?>
             <?php woocommerce_template_single_add_to_cart(); ?>
@@ -53,13 +57,6 @@ $GLOBALS['product'] = $produto;
                     <p class="compra__indisponivel">Este título está indisponível no momento.</p>
                 <?php endif; ?>
             </form>
-        <?php endif; ?>
-
-        <?php if ($impresso_fora) : ?>
-            <div class="livro-compra__fora">
-                <p class="livro-compra__fora-titulo">Livro impresso</p>
-                <a class="btn btn--contorno btn--bloco livro-compra__fora-botao" href="<?php echo esc_url($impresso_fora['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($impresso_fora['texto']); ?></a>
-            </div>
         <?php endif; ?>
 
         <p class="livro-compra__seguro"><?php echo conexao_livro_svg('cadeado'); // phpcs:ignore WordPress.Security.EscapeOutput ?> Compra segura</p>
