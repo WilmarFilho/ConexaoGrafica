@@ -7689,6 +7689,7 @@ textarea.campo__entrada {
 }
 
 .livro__capa-moldura {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7723,6 +7724,160 @@ textarea.campo__entrada {
   overflow-x: auto;
   padding-bottom: 6px;
   scrollbar-width: thin;
+}
+
+/* a moldura da capa é pequena para ler uma página: a lupa e o clique na imagem
+   abrem o visualizador da amostra (theme.js) */
+.livro__capa-ampliar {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--livro-linha);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--livro-azul);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.livro__capa.e-ampliavel .livro__capa-ampliar {
+  display: grid;
+}
+
+.livro__capa-ampliar:hover {
+  background: var(--livro-azul);
+  border-color: var(--livro-azul);
+  color: #fff;
+}
+
+.livro__capa.e-ampliavel .livro__capa-imagem {
+  cursor: zoom-in;
+}
+
+/* visualizador da amostra: tela inteira, página na largura de leitura e rolagem para baixo */
+html.amostra-aberta {
+  overflow: hidden;
+}
+
+.amostra-modal {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(19, 19, 19, .97);
+  color: #fff;
+  overflow: hidden;
+}
+
+.amostra-modal::backdrop {
+  background: rgba(19, 19, 19, .6);
+}
+
+.amostra-modal__barra {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 60px;
+  padding: 0 20px;
+  background: rgba(19, 19, 19, .88);
+}
+
+.amostra-modal__conta {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.amostra-modal__fechar,
+.amostra-modal__seta {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--livro-tinta, #2a2a2a);
+  cursor: pointer;
+}
+
+.amostra-modal__fechar {
+  width: 40px;
+  height: 40px;
+}
+
+.amostra-modal__palco {
+  position: absolute;
+  inset: 60px 0 0 0;
+  overflow: auto;
+  padding: 20px 88px 40px;
+  text-align: center;
+  cursor: zoom-out;
+  overscroll-behavior: contain;
+}
+
+.amostra-modal__pagina {
+  display: inline-block;
+  width: min(100%, 1000px);
+  height: auto;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+  cursor: default;
+  transition: opacity .15s ease;
+}
+
+.amostra-modal__palco.e-carregando .amostra-modal__pagina {
+  opacity: .35;
+}
+
+.amostra-modal__seta {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+
+.amostra-modal__seta--anterior {
+  left: 18px;
+}
+
+.amostra-modal__seta--proxima {
+  right: 18px;
+}
+
+.amostra-modal__seta:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .amostra-modal__palco {
+    padding: 12px 12px 88px;
+  }
+
+  /* no celular as setas descem para não cobrir o texto da página */
+  .amostra-modal__seta {
+    top: auto;
+    bottom: 18px;
+    width: 48px;
+    height: 48px;
+    margin-top: 0;
+  }
 }
 
 .livro__titulo {

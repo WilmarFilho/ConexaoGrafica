@@ -298,6 +298,37 @@ function conexao_produtos(string $tipo, int $quantidade = 5): array
     return $produtos;
 }
 
+/**
+ * Capas do carrossel do topo da página inicial. Valem os livros escolhidos em
+ * Aparência › Personalizar › Página inicial: topo, na ordem das posições;
+ * sem nenhum escolhido, entram os destaques (e os mais recentes para completar).
+ *
+ * @return WC_Product[]
+ */
+function conexao_hero_livros(int $quantidade = 8): array
+{
+    $escolhidos = [];
+
+    if (function_exists('wc_get_product')) {
+        for ($i = 1; $i <= $quantidade; $i++) {
+            $id = (int) get_theme_mod('conexao_hero_livro_'.$i, 0);
+
+            if ($id < 1 || isset($escolhidos[$id])) {
+                continue;
+            }
+
+            $produto = wc_get_product($id);
+
+            // livro despublicado ou apagado depois da escolha sai sozinho do carrossel
+            if ($produto && $produto->get_status() === 'publish') {
+                $escolhidos[$id] = $produto;
+            }
+        }
+    }
+
+    return $escolhidos ? array_values($escolhidos) : conexao_produtos('destaque', $quantidade);
+}
+
 /** Estrelas da avaliação, no formato do layout. */
 function conexao_estrelas(WC_Product $produto): void
 {

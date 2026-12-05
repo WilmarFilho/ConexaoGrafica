@@ -695,7 +695,7 @@ function conexao_calcula_frete(): void
 /**
  * Capa e páginas de amostra (a galeria do produto), para a faixa de miniaturas.
  *
- * @return array<int, array{id: int, grande: string, mini: string, rotulo: string}>
+ * @return array<int, array{id: int, grande: string, ampliada: string, mini: string, rotulo: string}>
  */
 function conexao_amostras_produto(WC_Product $produto): array
 {
@@ -714,9 +714,13 @@ function conexao_amostras_produto(WC_Product $produto): array
             continue;
         }
 
+        // página ampliada do visualizador: grande o bastante para ler, sem pesar como o original
+        $ampliada = wp_get_attachment_image_url($id, '1536x1536');
+
         $itens[] = [
             'id' => $id,
             'grande' => $grande,
+            'ampliada' => $ampliada ?: $grande,
             'mini' => (string) wp_get_attachment_image_url($id, 'thumbnail'),
             'rotulo' => $i === 0 ? 'Capa' : 'Amostra: página '.$i,
         ];

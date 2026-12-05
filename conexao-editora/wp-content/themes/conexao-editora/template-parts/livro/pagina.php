@@ -103,7 +103,15 @@ get_header();
             <div class="livro__topo">
                 <div class="livro__capa-coluna">
                     <figure class="livro__capa"<?php echo $amostras ? ' data-amostras' : ''; ?>>
-                        <div class="livro__capa-moldura"><?php echo $capa; // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+                        <div class="livro__capa-moldura">
+                            <?php echo $capa; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+
+                            <?php if ($amostras) : ?>
+                                <button type="button" class="livro__capa-ampliar" data-amostras-abrir aria-label="Ampliar a imagem">
+                                    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l5 5M8.5 6v5M6 8.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                                </button>
+                            <?php endif; ?>
+                        </div>
 
                         <?php if ($amostras) : ?>
                             <figcaption class="livro__amostras">
@@ -112,6 +120,7 @@ get_header();
                                     <?php foreach ($amostras as $i => $amostra) : ?>
                                         <button type="button" class="produto__amostra<?php echo $i === 0 ? ' e-atual' : ''; ?>"
                                             data-grande="<?php echo esc_url($amostra['grande']); ?>"
+                                            data-ampliada="<?php echo esc_url($amostra['ampliada']); ?>"
                                             aria-label="<?php echo esc_attr($amostra['rotulo']); ?>"
                                             aria-pressed="<?php echo $i === 0 ? 'true' : 'false'; ?>">
                                             <img src="<?php echo esc_url($amostra['mini']); ?>" alt="" loading="lazy" width="56" height="78">
@@ -119,6 +128,27 @@ get_header();
                                     <?php endforeach; ?>
                                 </div>
                             </figcaption>
+
+                            <?php // visualizador da amostra: a página aberta em tamanho de leitura (theme.js) ?>
+                            <dialog class="amostra-modal" data-amostra-modal aria-label="Amostra do livro">
+                                <div class="amostra-modal__barra">
+                                    <span class="amostra-modal__conta" data-amostra-conta aria-live="polite"></span>
+                                    <button class="amostra-modal__fechar" type="button" data-amostra-fechar aria-label="Fechar">
+                                        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                                    </button>
+                                </div>
+
+                                <div class="amostra-modal__palco" data-amostra-palco>
+                                    <img class="amostra-modal__pagina" data-amostra-imagem alt="">
+                                </div>
+
+                                <button class="amostra-modal__seta amostra-modal__seta--anterior" type="button" data-amostra-anterior aria-label="Página anterior">
+                                    <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" focusable="false"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                                <button class="amostra-modal__seta amostra-modal__seta--proxima" type="button" data-amostra-proxima aria-label="Próxima página">
+                                    <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" focusable="false"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                            </dialog>
                         <?php endif; ?>
                     </figure>
                 </div>

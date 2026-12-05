@@ -1277,22 +1277,145 @@
     if (capa) {
         // na página do livro a capa fica dentro da moldura (data-amostras-grande)
         var grande = capa.querySelector(':scope > img') || capa.querySelector('[data-amostras-grande]');
-        var miniaturas = capa.querySelectorAll('.produto__amostra');
+        var miniaturas = Array.prototype.slice.call(capa.querySelectorAll('.produto__amostra'));
+        var amostraAtual = 0;
 
-        miniaturas.forEach(function (miniatura) {
-            miniatura.addEventListener('click', function () {
-                if (!grande) {
-                    return;
-                }
+        var escolherAmostra = function (indice) {
+            var miniatura = miniaturas[indice];
 
+            if (!miniatura) {
+                return;
+            }
+
+            amostraAtual = indice;
+
+            if (grande) {
                 grande.removeAttribute('srcset');
                 grande.removeAttribute('sizes');
                 grande.src = miniatura.getAttribute('data-grande');
+            }
 
-                miniaturas.forEach(function (outra) {
-                    outra.classList.toggle('e-atual', outra === miniatura);
-                    outra.setAttribute('aria-pressed', outra === miniatura ? 'true' : 'false');
+            miniaturas.forEach(function (outra) {
+                outra.classList.toggle('e-atual', outra === miniatura);
+                outra.setAttribute('aria-pressed', outra === miniatura ? 'true' : 'false');
+            });
+
+            // a miniatura escolhida fica à vista na faixa
+            var trilhoAmostras = miniatura.parentElement;
+            var caixaTrilho = trilhoAmostras.getBoundingClientRect();
+            var caixaMiniatura = miniatura.getBoundingClientRect();
+
+            if (caixaMiniatura.left < caixaTrilho.left || caixaMiniatura.right > caixaTrilho.right) {
+                trilhoAmostras.scrollLeft += caixaMiniatura.left - caixaTrilho.left - (caixaTrilho.width - caixaMiniatura.width) / 2;
+            }
+        };
+
+        /* visualizador: a página da amostra abre em tamanho de leitura, com setas
+           (e as setas do teclado) para folhear; a moldura da capa é pequena demais */
+        var modalAmostra = capa.querySelector('[data-amostra-modal]');
+        var abrirAmostra = null;
+
+        if (modalAmostra && typeof modalAmostra.showModal === 'function') {
+            var palcoAmostra = modalAmostra.querySelector('[data-amostra-palco]');
+            var imagemAmostra = modalAmostra.querySelector('[data-amostra-imagem]');
+            var contaAmostra = modalAmostra.querySelector('[data-amostra-conta]');
+            var anteriorAmostra = modalAmostra.querySelector('[data-amostra-anterior]');
+            var proximaAmostra = modalAmostra.querySelector('[data-amostra-proxima]');
+
+            var mostrarAmostra = function (indice) {
+                var miniatura = miniaturas[indice];
+
+                if (!miniatura) {
+                    return;
+                }
+
+                escolherAmostra(indice);
+
+                var endereco = miniatura.getAttribute('data-ampliada') || miniatura.getAttribute('data-grande');
+
+                if (imagemAmostra.getAttribute('src') !== endereco) {
+                    palcoAmostra.classList.add('e-carregando');
+                    imagemAmostra.src = endereco;
+                }
+
+                imagemAmostra.alt = miniatura.getAttribute('aria-label') || '';
+                contaAmostra.textContent = indice === 0 ? 'Capa' : 'Amostra: página ' + indice + ' de ' + (miniaturas.length - 1);
+                anteriorAmostra.disabled = indice === 0;
+                proximaAmostra.disabled = indice === miniaturas.length - 1;
+                palcoAmostra.scrollTop = 0;
+
+                // a página seguinte já vem a caminho
+                var seguinte = miniaturas[indice + 1];
+
+                if (seguinte) {
+                    new Image().src = seguinte.getAttribute('data-ampliada') || seguinte.getAttribute('data-grande');
+                }
+            };
+
+            ['load', 'error'].forEach(function (evento) {
+                imagemAmostra.addEventListener(evento, function () {
+                    palcoAmostra.classList.remove('e-carregando');
                 });
+            });
+
+            abrirAmostra = function (indice) {
+                mostrarAmostra(indice);
+
+                if (!modalAmostra.open) {
+                    document.documentElement.classList.add('amostra-aberta');
+                    modalAmostra.showModal();
+                }
+            };
+
+            anteriorAmostra.addEventListener('click', function () {
+                mostrarAmostra(amostraAtual - 1);
+            });
+
+            proximaAmostra.addEventListener('click', function () {
+                mostrarAmostra(amostraAtual + 1);
+            });
+
+            modalAmostra.querySelector('[data-amostra-fechar]').addEventListener('click', function () {
+                modalAmostra.close();
+            });
+
+            // clique fora da página fecha
+            modalAmostra.addEventListener('click', function (evento) {
+                if (evento.target === modalAmostra || evento.target === palcoAmostra) {
+                    modalAmostra.close();
+                }
+            });
+
+            modalAmostra.addEventListener('keydown', function (evento) {
+                if (evento.key === 'ArrowLeft') {
+                    mostrarAmostra(amostraAtual - 1);
+                } else if (evento.key === 'ArrowRight') {
+                    mostrarAmostra(amostraAtual + 1);
+                }
+            });
+
+            modalAmostra.addEventListener('close', function () {
+                document.documentElement.classList.remove('amostra-aberta');
+            });
+
+            // a imagem da moldura e a lupa abrem o que está à mostra
+            capa.querySelectorAll('[data-amostras-abrir], [data-amostras-grande]').forEach(function (alvo) {
+                alvo.addEventListener('click', function () {
+                    abrirAmostra(amostraAtual);
+                });
+            });
+
+            capa.classList.add('e-ampliavel');
+        }
+
+        miniaturas.forEach(function (miniatura, indice) {
+            miniatura.addEventListener('click', function () {
+                // a capa só volta para a moldura; a página de amostra abre grande, para dar para ler
+                if (indice > 0 && abrirAmostra) {
+                    abrirAmostra(indice);
+                } else {
+                    escolherAmostra(indice);
+                }
             });
         });
     }
