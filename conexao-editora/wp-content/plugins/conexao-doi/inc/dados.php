@@ -172,6 +172,12 @@ function conexao_doi_gravar_publicacao(array $payload)
             return new WP_Error('conexao_doi_payload', sprintf('chapters[%d] precisa de hub_id e title.', $indice), ['status' => 422]);
         }
 
+        // capítulo sem DOI (livro do catálogo, só-ficha): entra só no sumário do livro,
+        // sem página própria; um post antigo dele vai para a lixeira em capitulos_ausentes
+        if (! conexao_doi_capitulo_tem_pagina($capitulo)) {
+            continue;
+        }
+
         $resultado = conexao_doi_gravar_capitulo($livro_id, $livro, $capitulo, $pessoas);
 
         if (is_wp_error($resultado)) {
@@ -475,6 +481,11 @@ function conexao_doi_pessoas_da_publicacao(array $dados): array
     }
 
     foreach ($dados['chapters'] ?? [] as $capitulo) {
+        // autor de capítulo sem DOI aparece só no sumário (sem cartão nem página de autor)
+        if (! is_array($capitulo) || ! conexao_doi_capitulo_tem_pagina($capitulo)) {
+            continue;
+        }
+
         foreach (conexao_doi_lista($capitulo['contributors'] ?? []) as $pessoa) {
             $pessoas[(int) $pessoa['hub_person_id']] = $pessoa;
         }
@@ -484,6 +495,15 @@ function conexao_doi_pessoas_da_publicacao(array $dados): array
 }
 
 // ---------------------------------------------------------------- apoio
+
+/**
+ * O capítulo tem página própria (/livro/{slug}/capitulo/{nn}/)? Só quando tem DOI:
+ * no livro do catálogo sem DOI o capítulo é uma linha do sumário.
+ */
+function conexao_doi_capitulo_tem_pagina(array $capitulo): bool
+{
+    return trim((string) ($capitulo['doi'] ?? '')) !== '';
+}
 
 /** Lista de contribuições ordenada por `sequence`, só as que têm nome. */
 function conexao_doi_lista($contributors): array

@@ -132,6 +132,29 @@ class ImportFichaTest extends TestCase
         $this->assertSame('review', $items['chapters']['stage']);
     }
 
+    public function test_chapters_of_a_book_without_doi_are_a_plain_table_of_contents(): void
+    {
+        $book = Book::create(['title' => 'Ultrassonografia Pediátrica', 'registers_doi' => false, 'publication_year' => 2026, 'type' => 'edited_book']);
+        $chapter = $book->chapters()->create(['sequence' => 1, 'number' => '1', 'section' => 'Seção 01', 'title' => 'Fígado e Vias Biliares', 'first_page' => 31, 'last_page' => 54]);
+        $chapter->contributions()->create(['person_id' => Person::create(['name' => 'Lisa Suzuki'])->id, 'role' => 'author', 'sequence' => 1]);
+
+        // Sumário do catálogo: rascunho, autor sem ORCID nem instituição; nada disso trava.
+        $items = collect(BookWorkflow::checklist($book->fresh()))->keyBy('key');
+        $this->assertFalse($items['chapters_complete']['ok']);
+        $this->assertSame('info', $items['chapters_complete']['stage']);
+        $this->assertSame('info', $items['chapters_approved']['stage']);
+
+        // Sem DOI o capítulo vai ao site sem DOI (o site não cria página para ele).
+        $payload = Payload::chapter($chapter->fresh()->load('contributions.person'), $book->fresh());
+        $this->assertSame('', $payload['doi']);
+        $this->assertSame('Lisa Suzuki', $payload['contributors'][0]['name']);
+
+        $book->forceFill(['registers_doi' => true])->save();
+        $items = collect(BookWorkflow::checklist($book->fresh()))->keyBy('key');
+        $this->assertSame('review', $items['chapters_complete']['stage']);
+        $this->assertSame('approve', $items['chapters_approved']['stage']);
+    }
+
     public function test_ficha_does_not_replace_the_store_description_already_on_the_book(): void
     {
         $book = Book::create(['title' => 'Neuro-oftalmologia', 'registers_doi' => false, 'publication_year' => 2026,

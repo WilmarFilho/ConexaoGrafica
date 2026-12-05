@@ -8066,6 +8066,7 @@ textarea.campo__entrada {
 }
 
 .livro-sumario__texto a,
+.livro-sumario__titulo,
 .livro-capitulos__texto h3 a {
   font-size: 16px;
   font-weight: 600;

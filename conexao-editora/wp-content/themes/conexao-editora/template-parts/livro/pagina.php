@@ -18,7 +18,8 @@ $tem_doi = $publicacao_id > 0;
 $post_livro = $tem_doi ? get_post($publicacao_id) : null;
 
 $sumario = $tem_doi ? conexao_doi_sumario($dados) : [];
-$capitulos = $tem_doi ? (array) ($dados['chapters'] ?? []) : [];
+// aba Capítulos: só os que têm página própria (com DOI); sem DOI o capítulo fica no Sumário
+$capitulos = $tem_doi ? array_values(array_filter((array) ($dados['chapters'] ?? []), static fn ($c) => is_array($c) && conexao_doi_capitulo_tem_pagina($c))) : [];
 usort($capitulos, static fn ($a, $b) => (int) ($a['sequence'] ?? 0) <=> (int) ($b['sequence'] ?? 0));
 
 $organizadores = $tem_doi ? conexao_doi_organizadores($livro) : [];
@@ -240,7 +241,11 @@ get_header();
                                         <li>
                                             <span class="livro-sumario__numero"><?php echo esc_html((string) ($capitulo['number'] ?: $capitulo['sequence'])); ?></span>
                                             <span class="livro-sumario__texto">
-                                                <a href="<?php echo esc_url(conexao_doi_url_capitulo($post_livro, $capitulo)); ?>"><?php echo esc_html(conexao_doi_titulo_completo($capitulo)); ?></a>
+                                                <?php if (conexao_doi_capitulo_tem_pagina($capitulo)) : ?>
+                                                    <a href="<?php echo esc_url(conexao_doi_url_capitulo($post_livro, $capitulo)); ?>"><?php echo esc_html(conexao_doi_titulo_completo($capitulo)); ?></a>
+                                                <?php else : ?>
+                                                    <span class="livro-sumario__titulo"><?php echo esc_html(conexao_doi_titulo_completo($capitulo)); ?></span>
+                                                <?php endif; ?>
                                                 <?php $quem = conexao_doi_lista($capitulo['contributors'] ?? []); ?>
                                                 <?php if ($quem) : ?>
                                                     <span class="livro-sumario__autores"><?php echo esc_html(implode(', ', array_column($quem, 'name'))); ?></span>

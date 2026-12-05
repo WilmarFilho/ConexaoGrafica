@@ -79,12 +79,13 @@ class BookWorkflow
 
         if ($chapters->isNotEmpty()) {
             $incomplete = $chapters->filter(fn (Chapter $c) => self::chapterIssues($c) !== []);
+            // livro sem DOI: o sumário vai ao site só como lista, sem página por capítulo
             $add('chapters_complete', 'Capítulos completos (título, páginas, autores com ORCID ou instituição)',
-                $incomplete->isEmpty(), 'review',
+                $incomplete->isEmpty(), $doiOnly,
                 $incomplete->isNotEmpty() ? 'Pendentes: '.$incomplete->map(fn ($c) => $c->sequence.' ('.implode('; ', self::chapterIssues($c)).')')->implode(' · ') : null);
 
             $notApproved = $chapters->where('status', '!=', 'approved');
-            $add('chapters_approved', 'Capítulos aprovados', $notApproved->isEmpty(), 'approve',
+            $add('chapters_approved', 'Capítulos aprovados', $notApproved->isEmpty(), $book->registersDoi() ? 'approve' : 'info',
                 $notApproved->isNotEmpty() ? $notApproved->count().' ainda não aprovado(s)' : null);
         }
 
