@@ -100,6 +100,9 @@ function conexao_livro_contexto(?WC_Product $produto, int $publicacao_id = 0): a
         $resumo = (string) $livro['synopsis'];
     }
 
+    // texto breve ao lado da capa; a descrição completa fica na aba logo abaixo
+    $resumo = conexao_livro_resumo_curto($resumo);
+
     $descricao = $produto ? (string) $produto->get_description() : '';
 
     if ($doi_ativo && ! empty($livro['abstract'])) {
@@ -284,4 +287,47 @@ function conexao_pagina_capitulo(WP_Post $post_capitulo): void
     $contexto['capitulo'] = conexao_doi_capitulo($post_capitulo->ID);
 
     get_template_part('template-parts/livro/capitulo', null, $contexto);
+}
+
+/**
+ * Texto breve do topo da página do livro: no máximo $limite caracteres (com espaços).
+ * Fica nas frases inteiras que cabem; se nem a primeira couber, corta na última
+ * palavra inteira e põe reticências.
+ */
+function conexao_livro_resumo_curto(string $texto, int $limite = 300): string
+{
+    $texto = trim((string) preg_replace('/\s+/u', ' ', $texto));
+
+    if (mb_strlen($texto) <= $limite) {
+        return $texto;
+    }
+
+    $curto = '';
+
+    // fim de frase: ponto, exclamação ou interrogação seguido de espaço e maiúscula;
+    // "Dr. Fulano", "Prof. Beltrano" e iniciais ("J. Silva") não fecham frase
+    $fim = '/(?<!\bDr\.)(?<!\bDra\.)(?<!\bProf\.)(?<!\bProfa\.)(?<!\bSr\.)(?<!\bSra\.)(?<!\b\p{Lu}\.)(?<=[.!?])\s+(?=[\p{Lu}"“‘(])/u';
+
+    foreach (preg_split($fim, $texto) ?: [$texto] as $frase) {
+        $proximo = $curto === '' ? $frase : $curto.' '.$frase;
+
+        if (mb_strlen($proximo) > $limite) {
+            break;
+        }
+
+        $curto = $proximo;
+    }
+
+    if (mb_strlen($curto) >= 120) {
+        return $curto;
+    }
+
+    $corte = mb_substr($texto, 0, $limite - 1);
+    $espaco = mb_strrpos($corte, ' ');
+
+    if ($espaco !== false && $espaco > $limite / 2) {
+        $corte = mb_substr($corte, 0, $espaco);
+    }
+
+    return preg_replace('/[\s,;:.–—-]+$/u', '', $corte).'…';
 }

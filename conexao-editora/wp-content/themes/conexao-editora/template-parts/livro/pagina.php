@@ -18,9 +18,11 @@ $tem_doi = $publicacao_id > 0;
 $post_livro = $tem_doi ? get_post($publicacao_id) : null;
 
 $sumario = $tem_doi ? conexao_doi_sumario($dados) : [];
-// aba Capítulos: só os que têm página própria (com DOI); sem DOI o capítulo fica no Sumário
-$capitulos = $tem_doi ? array_values(array_filter((array) ($dados['chapters'] ?? []), static fn ($c) => is_array($c) && conexao_doi_capitulo_tem_pagina($c))) : [];
+// aba Capítulos: todo livro com capítulos tem (padrão do site); só o capítulo com DOI
+// tem página própria e link, o sem DOI aparece com título, autores e páginas
+$capitulos = $tem_doi ? array_values(array_filter((array) ($dados['chapters'] ?? []), static fn ($c) => is_array($c) && trim((string) ($c['title'] ?? '')) !== '')) : [];
 usort($capitulos, static fn ($a, $b) => (int) ($a['sequence'] ?? 0) <=> (int) ($b['sequence'] ?? 0));
+$capitulos_com_pagina = (bool) array_filter($capitulos, 'conexao_doi_capitulo_tem_pagina');
 
 $organizadores = $tem_doi ? conexao_doi_organizadores($livro) : [];
 $autores_capitulos = [];
@@ -270,7 +272,11 @@ get_header();
                                 <li class="livro-capitulos__item">
                                     <span class="livro-capitulos__numero"><?php echo esc_html((string) ($capitulo['number'] ?: $capitulo['sequence'])); ?></span>
                                     <div class="livro-capitulos__texto">
-                                        <h3><a href="<?php echo esc_url(conexao_doi_url_capitulo($post_livro, $capitulo)); ?>"><?php echo esc_html(conexao_doi_titulo_completo($capitulo)); ?></a></h3>
+                                        <?php if (conexao_doi_capitulo_tem_pagina($capitulo)) : ?>
+                                            <h3><a href="<?php echo esc_url(conexao_doi_url_capitulo($post_livro, $capitulo)); ?>"><?php echo esc_html(conexao_doi_titulo_completo($capitulo)); ?></a></h3>
+                                        <?php else : ?>
+                                            <h3 class="livro-capitulos__titulo"><?php echo esc_html(conexao_doi_titulo_completo($capitulo)); ?></h3>
+                                        <?php endif; ?>
                                         <?php if ($quem) : ?>
                                             <p class="livro-capitulos__autores"><?php echo esc_html(implode(', ', array_column($quem, 'name'))); ?></p>
                                         <?php endif; ?>
@@ -295,7 +301,7 @@ get_header();
                             <?php conexao_doi_pessoas_cards($organizadores); ?>
                         <?php endif; ?>
                         <?php if ($autores_capitulos) : ?>
-                            <h3 class="livro-secao"><?php echo esc_html($capitulos ? 'Autores dos capítulos' : 'Autores'); ?></h3>
+                            <h3 class="livro-secao"><?php echo esc_html($capitulos_com_pagina ? 'Autores dos capítulos' : 'Autores'); ?></h3>
                             <?php conexao_doi_pessoas_cards($autores_capitulos); ?>
                         <?php endif; ?>
                         <?php if (! $tem_doi) : ?>
