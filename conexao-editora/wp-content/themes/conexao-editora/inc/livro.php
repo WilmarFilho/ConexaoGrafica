@@ -100,15 +100,22 @@ function conexao_livro_contexto(?WC_Product $produto, int $publicacao_id = 0): a
         $resumo = (string) $livro['synopsis'];
     }
 
-    // texto breve ao lado da capa; a descrição completa fica na aba logo abaixo
-    $resumo = conexao_livro_resumo_curto($resumo);
-
     $descricao = $produto ? (string) $produto->get_description() : '';
 
     if ($doi_ativo && ! empty($livro['abstract'])) {
         // a página do DOI mostra o resumo científico aprovado no Hub
         $descricao = (string) $livro['abstract'];
     }
+
+    // texto breve ao lado da capa (até 300 caracteres); a descrição completa fica na aba
+    // logo abaixo. Sem texto breve próprio (vazio ou só "Título, publicado pela Conexão
+    // Editora."), usa o começo da descrição.
+    if ($resumo === '' || preg_match('/,\s*publicado pela Conex[ãa]o Editora\.?$/iu', $resumo)) {
+        $inicio = trim(wp_strip_all_tags($descricao));
+        $resumo = $inicio !== '' ? $inicio : $resumo;
+    }
+
+    $resumo = conexao_livro_resumo_curto($resumo);
 
     $palavras = array_values(array_filter(array_map('strval', (array) ($livro['keywords'] ?? []))));
 
