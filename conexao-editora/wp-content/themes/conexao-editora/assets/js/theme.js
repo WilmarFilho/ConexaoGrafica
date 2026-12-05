@@ -781,10 +781,9 @@
 
                 entradaFora.addEventListener('change', function () {
                     // nenhum formato da loja fica escolhido: o WooCommerce limpa o preço e os botões
+                    caixaFormato.classList.add('e-impresso-fora');
                     select.value = '';
                     select.dispatchEvent(new Event('change', { bubbles: true }));
-                    entradaFora.checked = true;
-                    caixaFormato.classList.add('e-impresso-fora');
                 });
 
                 linhaFora.appendChild(entradaFora);
@@ -858,24 +857,36 @@
 
         // o WooCommerce também muda o select sozinho (ex.: ao limpar a escolha)
         select.addEventListener('change', function () {
-            grupo.querySelectorAll('input[type="radio"]').forEach(function (entrada) {
-                entrada.checked = entrada.value === select.value;
-            });
-
             if (select.value) {
                 sairDoImpressoFora();
             }
+
+            // sem formato da loja escolhido, o "Impresso" de outro site continua marcado
+            var noImpressoFora = !select.value && entradaFora && caixaFormato.classList.contains('e-impresso-fora');
+
+            grupo.querySelectorAll('input[type="radio"]').forEach(function (entrada) {
+                entrada.checked = select.value ? entrada.value === select.value : (noImpressoFora && entrada === entradaFora);
+            });
         });
 
         var tabela = select.closest('.variations');
         tabela.parentNode.insertBefore(grupo, tabela);
         tabela.hidden = true;
 
-        if (!select.value) {
-            // a página abre no primeiro formato que a loja vende (o impresso de outro site não conta)
-            var primeira = grupo.querySelector('input[type="radio"]:not(:disabled):not([data-fora])');
+        if (select.value) {
+            // endereço que já chega com um formato da loja escolhido (?attribute_pa_formato=e-book)
+            sairDoImpressoFora();
+        }
 
-            if (primeira) {
+        if (!select.value) {
+            // a página abre no primeiro formato do layout; se for o impresso vendido em
+            // outro site, o botão de compra já nasce levando à página de destino
+            var primeira = grupo.querySelector('input[type="radio"]:not(:disabled)');
+
+            if (primeira && primeira === entradaFora) {
+                primeira.checked = true;
+                caixaFormato.classList.add('e-impresso-fora');
+            } else if (primeira) {
                 primeira.checked = true;
                 select.value = primeira.value;
                 select.dispatchEvent(new Event('change', { bubbles: true }));

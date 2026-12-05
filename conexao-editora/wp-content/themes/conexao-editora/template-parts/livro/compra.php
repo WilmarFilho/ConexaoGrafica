@@ -21,7 +21,8 @@ $impresso_fora = conexao_impresso_externo($produto);
 $GLOBALS['product'] = $produto;
 ?>
 <div class="livro-caixa">
-    <div class="compra livro-compra" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $impresso_fora ? ' data-impresso-fora="1"' : ''; ?>>
+    <?php // impresso vendido em outro site: a página abre nele (é o primeiro formato do layout); o theme.js cuida da troca ?>
+    <div class="compra livro-compra<?php echo $impresso_fora && $produto->is_type('variable') ? ' e-impresso-fora' : ''; ?>" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $impresso_fora ? ' data-impresso-fora="1"' : ''; ?>>
         <p class="livro-compra__preco" data-compra-preco><?php echo wp_kses_post(conexao_preco_livro($produto)); ?></p>
 
         <p class="livro-compra__parcelas" data-compra-parcelas>
