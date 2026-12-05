@@ -134,7 +134,7 @@ class ImportFichaTest extends TestCase
 
     public function test_chapters_of_a_book_without_doi_are_a_plain_table_of_contents(): void
     {
-        $book = Book::create(['title' => 'Ultrassonografia Pediátrica', 'registers_doi' => false, 'publication_year' => 2026, 'type' => 'edited_book']);
+        $book = Book::create(['title' => 'Ultrassonografia Pediátrica', 'registers_doi' => false, 'publication_year' => 2026, 'type' => 'edited_book', 'subject_area' => 'Medicina', 'abstract' => 'Resumo da obra.']);
         $chapter = $book->chapters()->create(['sequence' => 1, 'number' => '1', 'section' => 'Seção 01', 'title' => 'Fígado e Vias Biliares', 'first_page' => 31, 'last_page' => 54]);
         $chapter->contributions()->create(['person_id' => Person::create(['name' => 'Lisa Suzuki'])->id, 'role' => 'author', 'sequence' => 1]);
 
