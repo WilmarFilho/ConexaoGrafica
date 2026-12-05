@@ -8398,6 +8398,50 @@ textarea.campo__entrada {
   color: var(--livro-azul);
 }
 
+/* impresso vendido em outro site (livros da SBUS): botão abaixo da compra do e-book */
+.livro-compra__fora {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--livro-linha);
+}
+
+.livro-compra__fora-titulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--livro-tinta);
+}
+
+.livro-compra__fora-botao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 343px;
+  max-width: 100%;
+  min-height: 60px;
+  padding: 8px 16px;
+  border: 1px solid var(--livro-azul);
+  border-radius: 15px;
+  background: transparent;
+  font-family: var(--fonte);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  color: var(--livro-azul);
+}
+
+.livro-compra__fora-botao:hover {
+  background: var(--livro-azul);
+  color: #fff;
+}
+
 .livro-compra__seguro {
   display: flex;
   align-items: center;

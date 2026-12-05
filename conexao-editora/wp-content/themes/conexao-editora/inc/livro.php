@@ -185,9 +185,15 @@ function conexao_livro_formatos_texto(?WC_Product $produto): string
     foreach ($produto->get_children() as $filho) {
         $variacao = wc_get_product($filho);
 
-        if ($variacao && function_exists('conexao_formato_variacao')) {
+        // formato sem preço não existe para este livro (o e-book grátis tem preço zero, não vazio)
+        if ($variacao && function_exists('conexao_formato_variacao') && $variacao->get_price() !== '') {
             $formatos[] = conexao_formato_variacao($variacao);
         }
+    }
+
+    // o impresso vendido em outro site também é um formato do livro
+    if (function_exists('conexao_impresso_externo') && conexao_impresso_externo($produto)) {
+        $formatos[] = 'impresso';
     }
 
     $impresso = (bool) array_intersect($formatos, ['impresso', 'impresso-e-book']);

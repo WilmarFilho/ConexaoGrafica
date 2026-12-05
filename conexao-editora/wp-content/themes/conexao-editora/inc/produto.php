@@ -299,6 +299,23 @@ add_action('woocommerce_product_options_general_product_data', function (): void
         'description' => 'Só vale com o link acima. Em branco: "Comprar no site oficial".',
     ]);
 
+    woocommerce_wp_text_input([
+        'id' => '_conexao_link_impresso',
+        'label' => 'Impresso vendido em outro site',
+        'type' => 'url',
+        'placeholder' => 'https://',
+        'desc_tip' => true,
+        'description' => 'Para o livro que a loja vende só em e-book: o endereço onde se compra o impresso (o site da SBUS, por exemplo). Aparece como um botão abaixo da compra, enquanto o impresso não estiver à venda na loja.',
+    ]);
+
+    woocommerce_wp_text_input([
+        'id' => '_conexao_texto_impresso',
+        'label' => 'Texto do botão do impresso',
+        'placeholder' => 'Comprar o impresso no site oficial',
+        'desc_tip' => true,
+        'description' => 'Só vale com o link acima. Em branco: "Comprar o impresso no site oficial".',
+    ]);
+
     echo '</div>';
 });
 
@@ -316,7 +333,17 @@ add_action('woocommerce_process_product_meta', function (int $id): void {
     $link = isset($_POST['_conexao_link_externo']) ? esc_url_raw(trim(wp_unslash($_POST['_conexao_link_externo'])), ['http', 'https']) : ''; // phpcs:ignore WordPress.Security.NonceVerification
     $texto = isset($_POST['_conexao_texto_externo']) ? sanitize_text_field(wp_unslash($_POST['_conexao_texto_externo'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 
-    foreach (['_conexao_link_externo' => $link, '_conexao_texto_externo' => $link ? $texto : ''] as $chave => $valor) {
+    $impresso = isset($_POST['_conexao_link_impresso']) ? esc_url_raw(trim(wp_unslash($_POST['_conexao_link_impresso'])), ['http', 'https']) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+    $texto_impresso = isset($_POST['_conexao_texto_impresso']) ? sanitize_text_field(wp_unslash($_POST['_conexao_texto_impresso'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+
+    $campos = [
+        '_conexao_link_externo' => $link,
+        '_conexao_texto_externo' => $link ? $texto : '',
+        '_conexao_link_impresso' => $impresso,
+        '_conexao_texto_impresso' => $impresso ? $texto_impresso : '',
+    ];
+
+    foreach ($campos as $chave => $valor) {
         if ($valor === '') {
             delete_post_meta($id, $chave);
         } else {
@@ -379,6 +406,37 @@ function conexao_venda_externa(WC_Product $produto): ?array
     $texto = (string) get_post_meta($id, '_conexao_texto_externo', true);
 
     return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar no site oficial'];
+}
+
+/**
+ * Impresso vendido em outro site (os livros da SBUS): a loja vende só o e-book
+ * e a caixa de compra ganha um botão que leva ao site onde o impresso é vendido.
+ * Vale enquanto o impresso não estiver à venda na loja.
+ *
+ * @return array{url: string, texto: string}|null
+ */
+function conexao_impresso_externo(WC_Product $produto): ?array
+{
+    $id = $produto->get_parent_id() ?: $produto->get_id();
+    $url = (string) get_post_meta($id, '_conexao_link_impresso', true);
+
+    if ($url === '' || conexao_fisico_a_venda(wc_get_product($id) ?: $produto)) {
+        return null;
+    }
+
+    $texto = (string) get_post_meta($id, '_conexao_texto_impresso', true);
+
+    return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar o impresso no site oficial'];
+}
+
+/** A loja entrega este livro pelo correio? (o impresso à venda; no livro sem formatos, o produto físico) */
+function conexao_fisico_a_venda(WC_Product $produto): bool
+{
+    if ($produto->is_type('variable')) {
+        return conexao_impresso_a_venda($produto->get_id());
+    }
+
+    return ! $produto->is_virtual() && $produto->is_purchasable() && $produto->is_in_stock();
 }
 
 /**

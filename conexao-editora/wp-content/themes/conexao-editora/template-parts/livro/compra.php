@@ -13,7 +13,9 @@ if (! defined('ABSPATH')) {
 $produto = $args['produto'];
 $id = $produto->get_id();
 $parcelas = 6;
-$com_frete = $args['frete'] ?? true;
+// livro que a loja vende só em e-book não tem frete a calcular
+$com_frete = ($args['frete'] ?? true) && conexao_fisico_a_venda($produto);
+$impresso_fora = conexao_impresso_externo($produto);
 
 // o formulário do WooCommerce (formatos) lê o produto global
 $GLOBALS['product'] = $produto;
@@ -51,6 +53,13 @@ $GLOBALS['product'] = $produto;
                     <p class="compra__indisponivel">Este título está indisponível no momento.</p>
                 <?php endif; ?>
             </form>
+        <?php endif; ?>
+
+        <?php if ($impresso_fora) : ?>
+            <div class="livro-compra__fora">
+                <p class="livro-compra__fora-titulo">Livro impresso</p>
+                <a class="btn btn--contorno btn--bloco livro-compra__fora-botao" href="<?php echo esc_url($impresso_fora['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($impresso_fora['texto']); ?></a>
+            </div>
         <?php endif; ?>
 
         <p class="livro-compra__seguro"><?php echo conexao_livro_svg('cadeado'); // phpcs:ignore WordPress.Security.EscapeOutput ?> Compra segura</p>
