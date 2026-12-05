@@ -8398,25 +8398,26 @@ textarea.campo__entrada {
   color: var(--livro-azul);
 }
 
-/* impresso vendido em outro site (livros da SBUS): com o formato "Impresso" escolhido,
+/* formato vendido em outro site (impresso na SBUS, e-book na Amazon): com ele escolhido,
    o botão de compra é o link para o outro site, no lugar do preço e dos botões da loja */
 .compra__principal--fora,
 .livro-compra__fora-nota {
   display: none;
 }
 
-.livro-compra.e-impresso-fora .compra__principal--fora {
+.livro-compra[data-formato-fora="impresso"] .compra__principal--fora[data-formato="impresso"],
+.livro-compra[data-formato-fora="e-book"] .compra__principal--fora[data-formato="e-book"] {
   display: flex;
 }
 
-.livro-compra.e-impresso-fora .variations_button .quantity,
-.livro-compra.e-impresso-fora .variations_button button,
-.livro-compra.e-impresso-fora .livro-compra__preco,
-.livro-compra.e-impresso-fora .livro-compra__parcelas {
+.livro-compra[data-formato-fora] .variations_button .quantity,
+.livro-compra[data-formato-fora] .variations_button button,
+.livro-compra[data-formato-fora] .livro-compra__preco,
+.livro-compra[data-formato-fora] .livro-compra__parcelas {
   display: none;
 }
 
-.livro-compra.e-impresso-fora .livro-compra__fora-nota {
+.livro-compra[data-formato-fora] .livro-compra__fora-nota {
   display: block;
   margin: 24px 0 0;
   font-size: 18px;

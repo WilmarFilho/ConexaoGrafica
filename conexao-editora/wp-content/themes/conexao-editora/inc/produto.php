@@ -133,6 +133,11 @@ function conexao_impresso_a_venda(int $produto_id): bool
         return $memoria[$produto_id];
     }
 
+    // impresso vendido em outro site não é vendido pela loja
+    if (isset(conexao_formatos_fora_do_produto($produto_id)['impresso'])) {
+        return $memoria[$produto_id] = false;
+    }
+
     $produto = wc_get_product($produto_id);
     $a_venda = false;
 
@@ -151,12 +156,150 @@ function conexao_impresso_a_venda(int $produto_id): bool
 }
 
 add_filter('woocommerce_variation_is_purchasable', function (bool $pode, $variacao): bool {
-    if ($pode && $variacao instanceof WC_Product_Variation && conexao_formato_variacao($variacao) === 'impresso-e-book') {
+    if (! $pode || ! $variacao instanceof WC_Product_Variation) {
+        return $pode;
+    }
+
+    $formato = conexao_formato_variacao($variacao);
+    $fora = conexao_formatos_fora_do_produto($variacao->get_parent_id());
+
+    // formato vendido em outro site sai da loja, e o combo com ele: depende dos dois formatos
+    if (isset($fora[$formato]) || ($formato === 'impresso-e-book' && $fora)) {
+        return false;
+    }
+
+    if ($formato === 'impresso-e-book') {
         return conexao_impresso_a_venda($variacao->get_parent_id());
     }
 
     return $pode;
 }, 10, 2);
+
+// o formato vendido em outro site (e o combo com ele) também sai da lista de formatos
+// da loja, mesmo que a variação continue com preço: quem o oferece é o botão do link
+add_filter('woocommerce_variation_is_visible', function ($visivel, $variacao_id, $produto_id, $variacao) {
+    if (! $visivel || ! $variacao instanceof WC_Product_Variation) {
+        return $visivel;
+    }
+
+    $fora = conexao_formatos_fora_do_produto((int) $produto_id);
+
+    if (! $fora) {
+        return $visivel;
+    }
+
+    $formato = conexao_formato_variacao($variacao);
+
+    return ! (isset($fora[$formato]) || $formato === 'impresso-e-book');
+}, 10, 4);
+
+/**
+ * Formatos deste livro vendidos em outro site (o impresso no site da SBUS, o
+ * e-book na Amazon...): formato => endereço da página de compra. Com o link
+ * preenchido no produto, o formato continua na escolha de formato, mas o botão
+ * de compra abre esse endereço em outra aba em vez do carrinho.
+ *
+ * @return array<string, string>
+ */
+function conexao_formatos_fora_do_produto(int $produto_id): array
+{
+    static $memoria = [];
+
+    if (isset($memoria[$produto_id])) {
+        return $memoria[$produto_id];
+    }
+
+    $fora = [];
+
+    foreach (['impresso' => '_conexao_link_impresso', 'e-book' => '_conexao_link_ebook'] as $formato => $chave) {
+        $url = (string) get_post_meta($produto_id, $chave, true);
+
+        if ($url !== '') {
+            $fora[$formato] = $url;
+        }
+    }
+
+    return $memoria[$produto_id] = $fora;
+}
+
+/** O mesmo, a partir do produto; só o livro com formatos tem formato vendido fora. */
+function conexao_formatos_fora(WC_Product $produto): array
+{
+    return $produto->is_type('variable') ? conexao_formatos_fora_do_produto($produto->get_id()) : [];
+}
+
+/**
+ * Formatos que a loja vende (variação publicada, com preço, em estoque e que
+ * pode ser comprada), na ordem do layout.
+ *
+ * @return string[]
+ */
+function conexao_formatos_da_loja(WC_Product $produto): array
+{
+    $formatos = [];
+
+    if ($produto->is_type('variable')) {
+        foreach ($produto->get_available_variations() as $variacao) {
+            $valor = $variacao['attributes']['attribute_pa_formato'] ?? '';
+
+            if ($valor !== '' && ! empty($variacao['is_in_stock']) && ! empty($variacao['is_purchasable'])) {
+                $formatos[] = $valor;
+            }
+        }
+    }
+
+    return array_values(array_intersect(['impresso', 'e-book', 'impresso-e-book'], $formatos));
+}
+
+/**
+ * Formato com que a página do livro abre, quando ele é vendido em outro site:
+ * vale o primeiro da ordem do layout (impresso, e-book). Vazio quando a página
+ * abre num formato da loja.
+ */
+function conexao_formato_fora_inicial(WC_Product $produto): string
+{
+    $fora = conexao_formatos_fora($produto);
+
+    if (! $fora) {
+        return '';
+    }
+
+    $loja = conexao_formatos_da_loja($produto);
+
+    foreach (['impresso', 'e-book', 'impresso-e-book'] as $formato) {
+        if (isset($fora[$formato])) {
+            return $formato;
+        }
+
+        if (in_array($formato, $loja, true)) {
+            return '';
+        }
+    }
+
+    return '';
+}
+
+/** Preços dos formatos que a loja vende (sem os formatos vendidos em outro site). */
+function conexao_precos_da_loja(WC_Product $produto): array
+{
+    $fora = conexao_formatos_fora($produto);
+    $precos = [];
+
+    foreach (($produto->get_variation_prices(true)['price'] ?? []) as $variacao_id => $preco) {
+        if ($fora) {
+            $variacao = wc_get_product($variacao_id);
+            $formato = $variacao ? conexao_formato_variacao($variacao) : '';
+
+            if (isset($fora[$formato]) || $formato === 'impresso-e-book') {
+                continue;
+            }
+        }
+
+        $precos[] = (float) $preco;
+    }
+
+    return $precos;
+}
 
 /**
  * Na página do livro, o seletor de formato só oferece o que dá para comprar:
@@ -305,15 +448,16 @@ add_action('woocommerce_product_options_general_product_data', function (): void
         'type' => 'url',
         'placeholder' => 'https://',
         'desc_tip' => true,
-        'description' => 'Para o livro que a loja vende só em e-book: o endereço onde se compra o impresso (o site da SBUS, por exemplo). O formato Impresso continua na escolha de formato e, com ele escolhido, o botão de compra abre este endereço em outra aba. Vale enquanto o impresso não estiver à venda na loja.',
+        'description' => 'Endereço onde se compra o impresso (o site da SBUS, por exemplo). Preenchido, a loja deixa de vender o impresso deste livro: o formato Impresso continua na escolha de formato e o botão "Comprar" abre este endereço em outra aba.',
     ]);
 
     woocommerce_wp_text_input([
-        'id' => '_conexao_texto_impresso',
-        'label' => 'Texto do botão do impresso',
-        'placeholder' => 'Comprar no site oficial',
+        'id' => '_conexao_link_ebook',
+        'label' => 'E-book vendido em outro site',
+        'type' => 'url',
+        'placeholder' => 'https://',
         'desc_tip' => true,
-        'description' => 'Só vale com o link acima. Em branco: "Comprar no site oficial".',
+        'description' => 'Endereço onde se compra o e-book (a Amazon, por exemplo). Preenchido, a loja deixa de vender o e-book deste livro: o formato E-book continua na escolha de formato e o botão "Comprar" abre este endereço em outra aba.',
     ]);
 
     echo '</div>';
@@ -334,13 +478,13 @@ add_action('woocommerce_process_product_meta', function (int $id): void {
     $texto = isset($_POST['_conexao_texto_externo']) ? sanitize_text_field(wp_unslash($_POST['_conexao_texto_externo'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 
     $impresso = isset($_POST['_conexao_link_impresso']) ? esc_url_raw(trim(wp_unslash($_POST['_conexao_link_impresso'])), ['http', 'https']) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-    $texto_impresso = isset($_POST['_conexao_texto_impresso']) ? sanitize_text_field(wp_unslash($_POST['_conexao_texto_impresso'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+    $ebook = isset($_POST['_conexao_link_ebook']) ? esc_url_raw(trim(wp_unslash($_POST['_conexao_link_ebook'])), ['http', 'https']) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 
     $campos = [
         '_conexao_link_externo' => $link,
         '_conexao_texto_externo' => $link ? $texto : '',
         '_conexao_link_impresso' => $impresso,
-        '_conexao_texto_impresso' => $impresso ? $texto_impresso : '',
+        '_conexao_link_ebook' => $ebook,
     ];
 
     foreach ($campos as $chave => $valor) {
@@ -366,8 +510,13 @@ function conexao_preco_livro(WC_Product $produto): string
         return $produto->get_price_html();
     }
 
-    $precos = array_map('floatval', $produto->get_variation_prices(true)['price'] ?? []);
+    $precos = conexao_precos_da_loja($produto);
     $pagos = array_filter($precos, static fn (float $p): bool => $p > 0);
+
+    // todos os formatos vendidos em outro site: a loja não tem preço a mostrar
+    if (! $precos && conexao_formatos_fora($produto)) {
+        return '';
+    }
 
     if (! $pagos) {
         return $gratis;
@@ -409,25 +558,19 @@ function conexao_venda_externa(WC_Product $produto): ?array
 }
 
 /**
- * Impresso vendido em outro site (os livros da SBUS): a loja vende só o e-book.
- * O formato Impresso continua na escolha de formato e, com ele escolhido, o botão
- * de compra leva ao site onde o impresso é vendido, em vez de abrir o carrinho.
- * Vale enquanto o impresso não estiver à venda na loja.
- *
- * @return array{url: string, texto: string}|null
+ * Botões "Comprar" dos formatos vendidos em outro site: o mesmo botão principal,
+ * no mesmo lugar, que em vez de abrir o carrinho leva à página de compra. Nascem
+ * escondidos; aparece o do formato escolhido (theme.js e o CSS da caixa de compra).
  */
-function conexao_impresso_externo(WC_Product $produto): ?array
+function conexao_botoes_formatos_fora(WC_Product $produto): void
 {
-    $id = $produto->get_parent_id() ?: $produto->get_id();
-    $url = (string) get_post_meta($id, '_conexao_link_impresso', true);
-
-    if ($url === '' || conexao_fisico_a_venda(wc_get_product($id) ?: $produto)) {
-        return null;
+    foreach (conexao_formatos_fora($produto) as $formato => $url) {
+        printf(
+            '<a class="btn btn--azul btn--bloco compra__principal compra__principal--fora" data-formato="%s" href="%s" target="_blank" rel="noopener noreferrer">Comprar</a>',
+            esc_attr($formato),
+            esc_url($url)
+        );
     }
-
-    $texto = (string) get_post_meta($id, '_conexao_texto_impresso', true);
-
-    return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar no site oficial'];
 }
 
 /** A loja entrega este livro pelo correio? (o impresso à venda; no livro sem formatos, o produto físico) */
@@ -475,18 +618,7 @@ add_action('woocommerce_after_add_to_cart_button', function (): void {
     if ($product instanceof WC_Product && $product->is_type('variable')) {
         conexao_botao_compra_principal($product, false);
 
-        // impresso vendido em outro site: o mesmo botão, no mesmo lugar, que em vez de
-        // abrir o carrinho leva à página de compra; o theme.js troca um pelo outro
-        // quando o formato "Impresso" é escolhido
-        $fora = conexao_impresso_externo($product);
-
-        if ($fora) {
-            printf(
-                '<a class="btn btn--azul btn--bloco compra__principal compra__principal--fora" href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
-                esc_url($fora['url']),
-                esc_html($fora['texto'])
-            );
-        }
+        conexao_botoes_formatos_fora($product);
     }
 });
 

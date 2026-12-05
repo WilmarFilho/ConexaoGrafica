@@ -191,9 +191,9 @@ function conexao_livro_formatos_texto(?WC_Product $produto): string
         }
     }
 
-    // o impresso vendido em outro site também é um formato do livro
-    if (function_exists('conexao_impresso_externo') && conexao_impresso_externo($produto)) {
-        $formatos[] = 'impresso';
+    // o formato vendido em outro site também é um formato do livro
+    if (function_exists('conexao_formatos_fora')) {
+        $formatos = array_merge($formatos, array_keys(conexao_formatos_fora($produto)));
     }
 
     $impresso = (bool) array_intersect($formatos, ['impresso', 'impresso-e-book']);

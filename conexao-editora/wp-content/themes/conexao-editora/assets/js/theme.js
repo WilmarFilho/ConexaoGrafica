@@ -747,41 +747,47 @@
             }
         });
 
-        // impresso vendido em outro site: a opção existe e, escolhida, troca os botões
-        // da loja pelo botão que leva à página de compra (o link vem pronto do tema)
+        // formato vendido em outro site (impresso na SBUS, e-book na Amazon...): a opção
+        // existe e, escolhida, troca os botões da loja pelo "Comprar" que leva à página
+        // de compra. O link vem pronto do tema, um botão por formato; o formato de fora
+        // escolhido fica no atributo data-formato-fora da caixa de compra
         var caixaFormato = select.closest('[data-compra]');
-        var botaoFora = select.closest('form').querySelector('.compra__principal--fora');
-        var impressoFora = caixaFormato && caixaFormato.hasAttribute('data-impresso-fora') && botaoFora && !existentes['impresso'];
-        var entradaFora = null;
+        var fora = {};
 
-        function sairDoImpressoFora() {
+        if (caixaFormato) {
+            select.closest('form').querySelectorAll('.compra__principal--fora[data-formato]').forEach(function (botao) {
+                fora[botao.getAttribute('data-formato')] = true;
+            });
+        }
+
+        function formatoFora() {
+            return caixaFormato ? (caixaFormato.getAttribute('data-formato-fora') || '') : '';
+        }
+
+        function sairDoFormatoFora() {
             if (caixaFormato) {
-                caixaFormato.classList.remove('e-impresso-fora');
+                caixaFormato.removeAttribute('data-formato-fora');
             }
         }
 
         Object.keys(rotulos).forEach(function (valor) {
-            if (existentes[valor]) {
-                return;
-            }
-
-            if (valor === 'impresso' && impressoFora) {
+            if (fora[valor]) {
                 var linhaFora = document.createElement('label');
                 linhaFora.className = 'formatos__opcao';
                 linhaFora.setAttribute('data-chave', valor);
 
-                entradaFora = document.createElement('input');
+                var entradaFora = document.createElement('input');
                 entradaFora.type = 'radio';
                 entradaFora.name = nome;
-                entradaFora.value = 'impresso-fora';
-                entradaFora.setAttribute('data-fora', '1');
+                entradaFora.value = valor + '-fora';
+                entradaFora.setAttribute('data-fora', valor);
 
                 var textoFora = document.createElement('span');
                 textoFora.textContent = rotulos[valor];
 
                 entradaFora.addEventListener('change', function () {
                     // nenhum formato da loja fica escolhido: o WooCommerce limpa o preço e os botões
-                    caixaFormato.classList.add('e-impresso-fora');
+                    caixaFormato.setAttribute('data-formato-fora', valor);
                     select.value = '';
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                 });
@@ -790,6 +796,10 @@
                 linhaFora.appendChild(textoFora);
                 grupo.appendChild(linhaFora);
 
+                return;
+            }
+
+            if (existentes[valor]) {
                 return;
             }
 
@@ -812,7 +822,8 @@
         });
 
         opcoes.forEach(function (opcao) {
-            if (!opcao.value) {
+            // o formato vendido em outro site já entrou acima, com o botão do link
+            if (!opcao.value || fora[opcao.value]) {
                 return;
             }
 
@@ -858,14 +869,18 @@
         // o WooCommerce também muda o select sozinho (ex.: ao limpar a escolha)
         select.addEventListener('change', function () {
             if (select.value) {
-                sairDoImpressoFora();
+                sairDoFormatoFora();
             }
 
-            // sem formato da loja escolhido, o "Impresso" de outro site continua marcado
-            var noImpressoFora = !select.value && entradaFora && caixaFormato.classList.contains('e-impresso-fora');
+            // sem formato da loja escolhido, o formato de outro site continua marcado
+            var atualFora = select.value ? '' : formatoFora();
 
             grupo.querySelectorAll('input[type="radio"]').forEach(function (entrada) {
-                entrada.checked = select.value ? entrada.value === select.value : (noImpressoFora && entrada === entradaFora);
+                var deFora = entrada.getAttribute('data-fora');
+
+                entrada.checked = select.value
+                    ? (!deFora && entrada.value === select.value)
+                    : (atualFora !== '' && deFora === atualFora);
             });
         });
 
@@ -873,25 +888,53 @@
         tabela.parentNode.insertBefore(grupo, tabela);
         tabela.hidden = true;
 
+        if (select.value && fora[select.value]) {
+            // formato padrão do produto que passou a ser vendido em outro site
+            select.value = '';
+        }
+
         if (select.value) {
             // endereço que já chega com um formato da loja escolhido (?attribute_pa_formato=e-book)
-            sairDoImpressoFora();
+            sairDoFormatoFora();
         }
 
         if (!select.value) {
-            // a página abre no primeiro formato do layout; se for o impresso vendido em
-            // outro site, o botão de compra já nasce levando à página de destino
-            var primeira = grupo.querySelector('input[type="radio"]:not(:disabled)');
+            // a página abre no primeiro formato do layout; se ele é vendido em outro
+            // site, o botão de compra já nasce levando à página de destino
+            var inicial = formatoFora();
+            var marcada = inicial ? grupo.querySelector('input[data-fora="' + inicial + '"]') : null;
+            var primeira = marcada || grupo.querySelector('input[type="radio"]:not(:disabled)');
 
-            if (primeira && primeira === entradaFora) {
+            if (primeira && primeira.hasAttribute('data-fora')) {
                 primeira.checked = true;
-                caixaFormato.classList.add('e-impresso-fora');
+                caixaFormato.setAttribute('data-formato-fora', primeira.getAttribute('data-fora'));
             } else if (primeira) {
+                sairDoFormatoFora();
                 primeira.checked = true;
                 select.value = primeira.value;
                 select.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                sairDoFormatoFora();
             }
         }
+    });
+
+    /* livro sem nenhum formato vendido pela loja: a escolha de formato sai pronta do
+       tema e só troca qual botão "Comprar" (qual link) fica à mostra */
+    document.querySelectorAll('[data-formatos-fora]').forEach(function (bloco) {
+        var caixa = bloco.closest('[data-compra]');
+
+        if (!caixa) {
+            return;
+        }
+
+        bloco.querySelectorAll('input[type="radio"]:not(:disabled)').forEach(function (entrada) {
+            entrada.addEventListener('change', function () {
+                if (entrada.checked) {
+                    caixa.setAttribute('data-formato-fora', entrada.value);
+                }
+            });
+        });
     });
 
     /* ao escolher o formato, o preço e as parcelas do topo acompanham */

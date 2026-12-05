@@ -15,19 +15,31 @@ $id = $produto->get_id();
 $parcelas = 6;
 // livro que a loja vende só em e-book não tem frete a calcular
 $com_frete = ($args['frete'] ?? true) && conexao_fisico_a_venda($produto);
-$impresso_fora = conexao_impresso_externo($produto);
+// formatos vendidos em outro site (impresso na SBUS, e-book na Amazon...): formato => link
+$fora = conexao_formatos_fora($produto);
+$fora_inicial = $fora ? conexao_formato_fora_inicial($produto) : '';
+$pedido = isset($_GET['attribute_pa_formato']) ? sanitize_title(wp_unslash($_GET['attribute_pa_formato'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+
+if ($pedido !== '' && in_array($pedido, conexao_formatos_da_loja($produto), true)) {
+    $fora_inicial = '';
+}
+
+// sem nenhuma variação com preço o WooCommerce não monta o formulário: a escolha de formato sai daqui
+$sem_formulario = $fora && ! $produto->get_available_variations();
+$rotulos_formato = ['impresso' => 'Impresso', 'e-book' => 'E-book', 'impresso-e-book' => 'Impresso + E-book'];
 
 // o formulário do WooCommerce (formatos) lê o produto global
 $GLOBALS['product'] = $produto;
 ?>
 <div class="livro-caixa">
-    <?php // impresso vendido em outro site: a página abre nele (é o primeiro formato do layout); o theme.js cuida da troca ?>
-    <div class="compra livro-compra<?php echo $impresso_fora && $produto->is_type('variable') ? ' e-impresso-fora' : ''; ?>" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $impresso_fora ? ' data-impresso-fora="1"' : ''; ?>>
+    <?php // a página abre no primeiro formato do layout; se ele é vendido em outro site, o botão já nasce levando para lá (theme.js cuida da troca) ?>
+    <div class="compra livro-compra" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $fora_inicial !== '' ? ' data-formato-fora="'.esc_attr($fora_inicial).'"' : ''; ?>>
         <p class="livro-compra__preco" data-compra-preco><?php echo wp_kses_post(conexao_preco_livro($produto)); ?></p>
 
         <p class="livro-compra__parcelas" data-compra-parcelas>
             <?php
-            $base = $produto->is_type('variable') ? (float) $produto->get_variation_price('min', true) : (float) $produto->get_price();
+            $precos_loja = $produto->is_type('variable') ? array_filter(conexao_precos_da_loja($produto)) : [(float) $produto->get_price()];
+            $base = $precos_loja ? (float) min($precos_loja) : 0.0;
 
             if ($base > 0) {
                 printf('ou %dx de %s sem juros', $parcelas, wp_kses_post(wc_price($base / $parcelas)));
@@ -35,11 +47,34 @@ $GLOBALS['product'] = $produto;
             ?>
         </p>
 
-        <?php if ($impresso_fora) : ?>
-            <p class="livro-compra__fora-nota">O impresso é vendido em outro site. O botão abaixo abre a página de compra.</p>
+        <?php if ($fora) : ?>
+            <p class="livro-compra__fora-nota">Este formato é vendido em outro site. O botão abaixo abre a página de compra.</p>
         <?php endif; ?>
 
-        <?php if ($produto->is_type('variable')) : ?>
+        <?php if ($sem_formulario) : ?>
+            <div class="formatos-fora" data-formatos-fora>
+                <div class="formatos">
+                    <p class="formatos__titulo">Formato</p>
+                    <?php foreach ($rotulos_formato as $formato => $rotulo) : ?>
+                        <?php if (isset($fora[$formato])) : ?>
+                            <label class="formatos__opcao">
+                                <input type="radio" name="formato-fora" value="<?php echo esc_attr($formato); ?>"<?php checked($formato, $fora_inicial); ?>>
+                                <span><?php echo esc_html($rotulo); ?></span>
+                            </label>
+                        <?php else : ?>
+                            <label class="formatos__opcao formatos__opcao--indisponivel" title="Formato indisponível para este livro">
+                                <input type="radio" name="formato-fora" disabled>
+                                <span><?php echo esc_html($rotulo); ?></span>
+                            </label>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="variations_button">
+                    <?php conexao_botoes_formatos_fora($produto); ?>
+                </div>
+            </div>
+        <?php elseif ($produto->is_type('variable')) : ?>
             <?php woocommerce_template_single_add_to_cart(); ?>
         <?php else : ?>
             <form class="compra__form" method="post" enctype="multipart/form-data" action="<?php echo esc_url($produto->get_permalink()); ?>">
