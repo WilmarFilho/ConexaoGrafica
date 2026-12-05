@@ -218,6 +218,11 @@ function conexao_app_rota_estante(WP_REST_Request $request)
     $mais_recente = '';
 
     foreach (array_keys($direitos) as $produto_id) {
+        // a coleção não é um livro para abrir: os volumes dela já estão na lista
+        if (function_exists('conexao_biblioteca_so_colecao') && conexao_biblioteca_so_colecao((int) $produto_id)) {
+            continue;
+        }
+
         $leitura = $leituras[(int) $produto_id] ?? null;
         $livro = conexao_app_livro((int) $produto_id, $usuario_id, false, $leitura);
 

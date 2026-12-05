@@ -74,7 +74,7 @@ add_action('woocommerce_account_biblioteca_endpoint', function (): void {
                     <?php
                     $produto = wc_get_product($produto_id);
 
-                    if (! $produto) {
+                    if (! $produto || conexao_biblioteca_so_colecao((int) $produto_id)) {
                         continue;
                     }
 

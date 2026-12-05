@@ -175,6 +175,15 @@ function conexao_biblioteca_combo(int $produto_id): array
     return array_values(array_filter(array_map('intval', (array) $itens)));
 }
 
+/**
+ * Coleção sem arquivo próprio (a Série CBO): quem compra lê os volumes, que
+ * entram na biblioteca um a um; a coleção em si não é um livro para abrir.
+ */
+function conexao_biblioteca_so_colecao(int $produto_id): bool
+{
+    return conexao_biblioteca_combo($produto_id) && conexao_biblioteca_livro($produto_id)['modelo'] === '';
+}
+
 /** Todos os produtos com leitura digital, para as telas do painel. */
 function conexao_biblioteca_todos_os_livros(): array
 {
