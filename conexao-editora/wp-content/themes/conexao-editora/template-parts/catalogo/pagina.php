@@ -16,7 +16,7 @@ $destaques = ['biografia', 'cronica', 'direito', 'educacao-familiar', 'historia'
 $categorias_destaque = get_terms([
     'taxonomy' => 'product_cat',
     'slug' => $destaques,
-    'hide_empty' => false,
+    'hide_empty' => true, // sem livro publicado, o atalho levaria a uma página vazia
     'orderby' => 'name',
 ]);
 

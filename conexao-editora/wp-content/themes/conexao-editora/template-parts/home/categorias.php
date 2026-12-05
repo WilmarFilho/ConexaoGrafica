@@ -13,12 +13,13 @@ if (! taxonomy_exists('product_cat')) {
 }
 
 // As oito do layout. Com o catálogo antigo migrado existem muitas outras
-// categorias, e a home não deve listar todas.
+// categorias, e a home não deve listar todas. Categoria sem livro publicado
+// não aparece (o atalho levaria a uma página vazia) e volta sozinha quando tiver.
 $preferidas = ['biografia', 'cronica', 'direito', 'educacao-familiar', 'historia', 'literatura', 'medicina', 'religiao'];
 
 $categorias = get_terms([
     'taxonomy' => 'product_cat',
-    'hide_empty' => false,
+    'hide_empty' => true,
     'slug' => $preferidas,
     'orderby' => 'name',
 ]);
