@@ -8416,7 +8416,7 @@ textarea.campo__entrada {
   color: var(--livro-tinta);
 }
 
-.livro-compra__fora-botao {
+.livro-compra .livro-compra__fora-botao {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -8437,7 +8437,7 @@ textarea.campo__entrada {
   color: var(--livro-azul);
 }
 
-.livro-compra__fora-botao:hover {
+.livro-compra .livro-compra__fora-botao:hover {
   background: var(--livro-azul);
   color: #fff;
 }
