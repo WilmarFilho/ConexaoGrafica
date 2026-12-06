@@ -1,7 +1,7 @@
 <?php
 /**
- * Atalhos para as categorias de livro. Clicar filtra a vitrine logo abaixo;
- * sem JavaScript, o link leva para a página da categoria.
+ * Atalhos para as categorias de livro: cada um leva ao catálogo já filtrado
+ * pela categoria (a página da categoria).
  */
 
 if (! defined('ABSPATH')) {
@@ -43,11 +43,10 @@ if (is_wp_error($categorias) || ! $categorias) {
     <div class="container">
         <?php conexao_secao_titulo('Categorias em destaque', class_exists('WooCommerce') ? wc_get_page_permalink('shop') : ''); ?>
 
-        <ul class="categorias__lista" data-filtro-categorias>
+        <ul class="categorias__lista">
             <?php foreach ($categorias as $categoria) : ?>
                 <li>
-                    <a class="categoria" href="<?php echo esc_url(get_term_link($categoria)); ?>"
-                       data-categoria="<?php echo esc_attr($categoria->slug); ?>" aria-pressed="false">
+                    <a class="categoria" href="<?php echo esc_url(get_term_link($categoria)); ?>">
                         <?php
                         $svg = conexao_svg_categoria($categoria->slug);
 
