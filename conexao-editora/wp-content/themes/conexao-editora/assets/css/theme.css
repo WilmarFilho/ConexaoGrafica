@@ -2026,28 +2026,30 @@ button {
   overflow: hidden;
 }
 
-/* selos decorativos nas bordas, atrás do conteúdo */
+/* selos decorativos nas bordas, atrás do conteúdo. Cada um fica centrado na sobra
+   lateral da tela (do canto até onde o texto começa) e nunca passa dela */
 .publique__selo {
+  --sobra: calc((100vw - var(--container)) / 2 + var(--respiro));
+  --largura: clamp(100px, calc(var(--sobra) - 48px), 190px);
   position: absolute;
   top: 50%;
   translate: 0 -50%;
   z-index: 0;
-  /* cresce com a sobra lateral da tela, sem encostar no conteúdo */
-  width: clamp(120px, calc((100vw - var(--container)) / 2 - 30px), 190px);
+  width: var(--largura);
   height: auto;
   pointer-events: none;
 }
 
 .publique__selo--esq {
-  left: 2%;
+  left: calc((var(--sobra) - var(--largura)) / 2);
 }
 
 .publique__selo--dir {
-  right: 2%;
+  right: calc((var(--sobra) - var(--largura)) / 2);
 }
 
-/* abaixo de 1500px não há espaço livre nas laterais: os selos saem */
-@media (max-width: 1499px) {
+/* abaixo de 1920px a sobra lateral é menor que o selo, que ficaria por cima do texto: os selos saem */
+@media (max-width: 1919px) {
   .publique__selo {
     display: none;
   }
