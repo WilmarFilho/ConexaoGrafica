@@ -73,6 +73,28 @@ $GLOBALS['product'] = $produto;
         <?php elseif ($produto->is_type('variable')) : ?>
             <?php woocommerce_template_single_add_to_cart(); ?>
         <?php else : ?>
+            <?php
+            // livro vendido num formato só: a caixa mostra os três formatos do layout,
+            // com o do livro marcado e os que ele não tem apagados, como nos demais
+            $formato_unico = $produto->is_virtual() ? 'e-book' : 'impresso';
+            ?>
+            <div class="formatos">
+                <p class="formatos__titulo">Formato</p>
+                <?php foreach ($rotulos_formato as $formato => $rotulo) : ?>
+                    <?php if ($formato === $formato_unico) : ?>
+                        <label class="formatos__opcao">
+                            <input type="radio" name="formato-unico" checked>
+                            <span><?php echo esc_html($rotulo); ?></span>
+                        </label>
+                    <?php else : ?>
+                        <label class="formatos__opcao formatos__opcao--indisponivel" title="Formato indisponível para este livro">
+                            <input type="radio" name="formato-unico" disabled>
+                            <span><?php echo esc_html($rotulo); ?></span>
+                        </label>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+
             <form class="compra__form" method="post" enctype="multipart/form-data" action="<?php echo esc_url($produto->get_permalink()); ?>">
                 <?php if ($produto->is_purchasable() && $produto->is_in_stock()) : ?>
                     <div class="quantity">
