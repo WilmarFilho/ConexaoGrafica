@@ -18,7 +18,7 @@ function conexao_campos_livro(): array
         '_conexao_isbn10' => ['rotulo' => 'ISBN-10', 'icone' => 'isbn10', 'dica' => ''],
         '_conexao_isbn13' => ['rotulo' => 'ISBN-13', 'icone' => 'isbn13', 'dica' => ''],
         '_conexao_editora' => ['rotulo' => 'Editora', 'icone' => 'editora', 'dica' => 'Em branco: Conexão Editora'],
-        '_conexao_publicacao' => ['rotulo' => 'Data de publicação', 'icone' => 'publicacao', 'dica' => 'Ano ou data. Em branco: data de cadastro do produto'],
+        '_conexao_publicacao' => ['rotulo' => 'Data de publicação', 'icone' => 'publicacao', 'dica' => 'Só o ano. Em branco: ano de cadastro do produto'],
     ];
 }
 
@@ -76,6 +76,14 @@ function conexao_ficha_produto(WC_Product $produto): array
             $valor = $valor.' páginas';
         }
 
+        if ($chave === '_conexao_publicacao') {
+            $valor = conexao_ano_publicacao($valor);
+        }
+
+        if ($chave === '_conexao_idioma') {
+            $valor = conexao_idioma_padronizado($valor);
+        }
+
         $ficha[] = ['icone' => $campo['icone'], 'rotulo' => $campo['rotulo'], 'valor' => $valor];
     }
 
@@ -103,7 +111,7 @@ function conexao_ficha_produto(WC_Product $produto): array
         $ficha[] = [
             'icone' => 'publicacao',
             'rotulo' => 'Data de publicação',
-            'valor' => wp_date('j F Y', $publicacao->getTimestamp()),
+            'valor' => wp_date('Y', $publicacao->getTimestamp()),
         ];
     }
 
@@ -113,6 +121,24 @@ function conexao_ficha_produto(WC_Product $produto): array
     usort($ficha, static fn ($a, $b) => array_search($a['icone'], $ordem, true) <=> array_search($b['icone'], $ordem, true));
 
     return apply_filters('conexao_ficha_produto', $ficha, $produto);
+}
+
+/** A página mostra só o ano de publicação: "13/10/2026" e "2026-10-13" viram "2026". */
+function conexao_ano_publicacao(string $valor): string
+{
+    return preg_match('/(?<!\d)((?:19|20)\d{2})(?!\d)/', $valor, $m) ? $m[1] : trim($valor);
+}
+
+/** "Português", "Português BR" e "Português (Brasil)" saem sempre como "Português-BR". */
+function conexao_idioma_padronizado(string $valor): string
+{
+    $valor = trim($valor);
+
+    if (preg_match('/^portugu[eê]s(\s*[-–(]?\s*(br|brasil|do brasil)\s*\)?)?$/iu', $valor)) {
+        return (string) apply_filters('conexao_idioma_padrao', 'Português-BR');
+    }
+
+    return $valor;
 }
 
 /** Formato de uma variação (impresso, e-book ou impresso-e-book). */

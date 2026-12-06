@@ -211,13 +211,28 @@ function conexao_livro_formatos_texto(?WC_Product $produto): string
 function conexao_livro_ficha(?WC_Product $produto, array $livro): array
 {
     $ficha = $produto && function_exists('conexao_ficha_produto') ? conexao_ficha_produto($produto) : [];
+
+    // páginas e ano são os da publicação (os mesmos das informações bibliográficas ao
+    // lado); o campo do produto só vale para o livro que não passou pelo Hub
+    $da_publicacao = array_filter([
+        'paginas' => ! empty($livro['pages']) ? $livro['pages'].' páginas' : '',
+        'publicacao' => (string) ($livro['publication_year'] ?? ''),
+    ]);
+
+    foreach ($ficha as &$item) {
+        if (isset($da_publicacao[$item['icone']])) {
+            $item['valor'] = $da_publicacao[$item['icone']];
+        }
+    }
+    unset($item);
+
     $presentes = array_column($ficha, 'icone');
 
     $extra = [
         'paginas' => ['N. de páginas', ! empty($livro['pages']) ? $livro['pages'].' páginas' : ''],
         'idioma' => ['Idioma', ! empty($livro['language']) && function_exists('conexao_doi_nome_idioma') ? conexao_doi_nome_idioma((string) $livro['language']) : ''],
         'editora' => ['Editora', (string) ($livro['publisher'] ?? '')],
-        'publicacao' => ['Data de publicação', ! empty($livro['publication_date']) && function_exists('conexao_doi_data_br') ? conexao_doi_data_br($livro['publication_date']) : (string) ($livro['publication_year'] ?? '')],
+        'publicacao' => ['Data de publicação', (string) ($livro['publication_year'] ?? '') ?: (function_exists('conexao_ano_publicacao') ? conexao_ano_publicacao((string) ($livro['publication_date'] ?? '')) : '')],
         'isbn13' => ['ISBN-13', (string) ($livro['isbn_print'] ?? $livro['isbn_ebook'] ?? '')],
     ];
 
@@ -238,13 +253,15 @@ function conexao_livro_ficha(?WC_Product $produto, array $livro): array
     return $ficha;
 }
 
-/** Valores no formato do Figma: "20 junho 2026" e "16 x 2 x 23cm". */
+/** Valores no padrão da página: só o ano na data, "Português-BR" e "16 x 2 x 23cm". */
 function conexao_livro_valor_ficha(string $icone, string $valor): string
 {
-    if ($icone === 'publicacao' && preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})$#', trim($valor), $m)) {
-        $meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    if ($icone === 'publicacao' && function_exists('conexao_ano_publicacao')) {
+        return conexao_ano_publicacao($valor);
+    }
 
-        return (int) $m[1].' '.($meses[(int) $m[2] - 1] ?? $m[2]).' '.$m[3];
+    if ($icone === 'idioma' && function_exists('conexao_idioma_padronizado')) {
+        return conexao_idioma_padronizado($valor);
     }
 
     if ($icone === 'dimensoes') {

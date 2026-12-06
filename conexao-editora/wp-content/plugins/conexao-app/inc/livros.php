@@ -99,7 +99,7 @@ function conexao_app_ficha(WC_Product $produto, array $doi): array
     if (! empty($doi['language'])) {
         $idioma = function_exists('conexao_doi_nome_idioma') ? conexao_doi_nome_idioma((string) $doi['language']) : (string) $doi['language'];
     }
-    $idioma = $idioma ?: $meta('_conexao_idioma') ?: 'Português';
+    $idioma = $idioma ?: $meta('_conexao_idioma') ?: 'Português-BR';
 
     $ano = (int) ($doi['publication_year'] ?? 0);
     if (! $ano && preg_match('/\b(\d{4})\b/', $meta('_conexao_publicacao'), $m)) {

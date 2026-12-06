@@ -93,7 +93,12 @@ function conexao_doi_rotulo_tipo(string $tipo): string
 
 function conexao_doi_nome_idioma(string $codigo): string
 {
-    $nomes = ['pt' => 'Português', 'en' => 'Inglês', 'es' => 'Espanhol', 'fr' => 'Francês', 'it' => 'Italiano', 'de' => 'Alemão'];
+    // o catálogo é brasileiro: "pt" e "pt-BR" saem como "Português-BR", igual ao campo da loja
+    if (strtolower($codigo) === 'pt-pt') {
+        return 'Português-PT';
+    }
+
+    $nomes = ['pt' => 'Português-BR', 'en' => 'Inglês', 'es' => 'Espanhol', 'fr' => 'Francês', 'it' => 'Italiano', 'de' => 'Alemão'];
 
     return $nomes[strtolower(substr($codigo, 0, 2))] ?? strtoupper($codigo);
 }
