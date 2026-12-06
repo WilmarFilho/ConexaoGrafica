@@ -748,7 +748,7 @@
         });
 
         // formato vendido em outro site (impresso na SBUS, e-book na Amazon...): a opção
-        // existe e, escolhida, troca os botões da loja pelo "Comprar" que leva à página
+        // existe e, escolhida, troca os botões da loja pelo "Comprar agora" que leva à página
         // de compra. O link vem pronto do tema, um botão por formato; o formato de fora
         // escolhido fica no atributo data-formato-fora da caixa de compra
         var caixaFormato = select.closest('[data-compra]');
@@ -790,6 +790,7 @@
                     caixaFormato.setAttribute('data-formato-fora', valor);
                     select.value = '';
                     select.dispatchEvent(new Event('change', { bubbles: true }));
+                    mostrarPrecoFora(caixaFormato);
                 });
 
                 linhaFora.appendChild(entradaFora);
@@ -908,6 +909,7 @@
             if (primeira && primeira.hasAttribute('data-fora')) {
                 primeira.checked = true;
                 caixaFormato.setAttribute('data-formato-fora', primeira.getAttribute('data-fora'));
+                mostrarPrecoFora(caixaFormato);
             } else if (primeira) {
                 sairDoFormatoFora();
                 primeira.checked = true;
@@ -919,8 +921,33 @@
         }
     });
 
+    /* formato vendido em outro site escolhido: o topo da caixa mostra o preço cadastrado
+       nesse formato (vem pronto no botão do link) e fica sem parcelas, que são condição
+       da loja. Devolve false quando o formato escolhido é da loja */
+    function mostrarPrecoFora(caixa) {
+        var formato = caixa ? (caixa.getAttribute('data-formato-fora') || '') : '';
+
+        if (!formato) {
+            return false;
+        }
+
+        var botao = caixa.querySelector('.compra__principal--fora[data-formato="' + formato + '"]');
+        var preco = caixa.querySelector('[data-compra-preco]');
+        var parcelas = caixa.querySelector('[data-compra-parcelas]');
+
+        if (preco) {
+            preco.innerHTML = botao ? (botao.getAttribute('data-preco') || '') : '';
+        }
+
+        if (parcelas) {
+            parcelas.textContent = '';
+        }
+
+        return true;
+    }
+
     /* livro sem nenhum formato vendido pela loja: a escolha de formato sai pronta do
-       tema e só troca qual botão "Comprar" (qual link) fica à mostra */
+       tema e troca qual botão "Comprar agora" (qual link) e qual preço ficam à mostra */
     document.querySelectorAll('[data-formatos-fora]').forEach(function (bloco) {
         var caixa = bloco.closest('[data-compra]');
 
@@ -932,6 +959,7 @@
             entrada.addEventListener('change', function () {
                 if (entrada.checked) {
                     caixa.setAttribute('data-formato-fora', entrada.value);
+                    mostrarPrecoFora(caixa);
                 }
             });
         });
@@ -943,8 +971,9 @@
     if (caixaCompra && window.jQuery) {
         var alvoPreco = caixaCompra.querySelector('[data-compra-preco]');
         var alvoParcelas = caixaCompra.querySelector('[data-compra-parcelas]');
-        var precoInicial = alvoPreco ? alvoPreco.innerHTML : '';
-        var parcelasInicial = alvoParcelas ? alvoParcelas.innerHTML : '';
+        // a página pode abrir já no preço de um formato de outro site: o preço geral do livro vem no data-geral
+        var precoInicial = alvoPreco ? (alvoPreco.hasAttribute('data-geral') ? alvoPreco.getAttribute('data-geral') : alvoPreco.innerHTML) : '';
+        var parcelasInicial = alvoParcelas ? (alvoParcelas.hasAttribute('data-geral') ? alvoParcelas.getAttribute('data-geral') : alvoParcelas.innerHTML) : '';
         var vezes = Number(caixaCompra.dataset.parcelas || 6);
 
         window.jQuery(document).on('found_variation', function (evento, variacao) {
@@ -962,6 +991,11 @@
         });
 
         window.jQuery(document).on('reset_data', function () {
+            // nenhum formato da loja escolhido porque o escolhido é de outro site: vale o preço dele
+            if (mostrarPrecoFora(caixaCompra)) {
+                return;
+            }
+
             if (alvoPreco) {
                 alvoPreco.innerHTML = precoInicial;
             }

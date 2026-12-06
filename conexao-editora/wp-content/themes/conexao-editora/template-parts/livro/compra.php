@@ -28,28 +28,24 @@ if ($pedido !== '' && in_array($pedido, conexao_formatos_da_loja($produto), true
 $sem_formulario = $fora && ! $produto->get_available_variations();
 $rotulos_formato = ['impresso' => 'Impresso', 'e-book' => 'E-book', 'impresso-e-book' => 'Impresso + E-book'];
 
+// topo da caixa: o preço geral do livro ou, se a página abre num formato vendido em outro
+// site, o preço cadastrado nesse formato (sem parcelas, que são condição da loja)
+$preco_geral = conexao_preco_livro($produto);
+$preco_aberto = $fora_inicial !== '' ? conexao_preco_formato_fora($produto, $fora_inicial) : $preco_geral;
+$precos_loja = $produto->is_type('variable') ? array_filter(conexao_precos_da_loja($produto)) : [(float) $produto->get_price()];
+$base = $precos_loja ? (float) min($precos_loja) : 0.0;
+$parcelas_geral = $base > 0 ? sprintf('ou %dx de %s sem juros', $parcelas, wc_price($base / $parcelas)) : '';
+
 // o formulário do WooCommerce (formatos) lê o produto global
 $GLOBALS['product'] = $produto;
 ?>
 <div class="livro-caixa">
     <?php // a página abre no primeiro formato do layout; se ele é vendido em outro site, o botão já nasce levando para lá (theme.js cuida da troca) ?>
     <div class="compra livro-compra" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $fora_inicial !== '' ? ' data-formato-fora="'.esc_attr($fora_inicial).'"' : ''; ?>>
-        <p class="livro-compra__preco" data-compra-preco><?php echo wp_kses_post(conexao_preco_livro($produto)); ?></p>
+        <?php // data-geral guarda o preço e as parcelas do livro, para o theme.js voltar a eles ao sair do formato de outro site ?>
+        <p class="livro-compra__preco" data-compra-preco<?php echo $fora ? ' data-geral="'.esc_attr($preco_geral).'"' : ''; ?>><?php echo wp_kses_post($preco_aberto); ?></p>
 
-        <p class="livro-compra__parcelas" data-compra-parcelas>
-            <?php
-            $precos_loja = $produto->is_type('variable') ? array_filter(conexao_precos_da_loja($produto)) : [(float) $produto->get_price()];
-            $base = $precos_loja ? (float) min($precos_loja) : 0.0;
-
-            if ($base > 0) {
-                printf('ou %dx de %s sem juros', $parcelas, wp_kses_post(wc_price($base / $parcelas)));
-            }
-            ?>
-        </p>
-
-        <?php if ($fora) : ?>
-            <p class="livro-compra__fora-nota">Este formato é vendido em outro site. O botão abaixo abre a página de compra.</p>
-        <?php endif; ?>
+        <p class="livro-compra__parcelas" data-compra-parcelas<?php echo $fora ? ' data-geral="'.esc_attr($parcelas_geral).'"' : ''; ?>><?php echo $fora_inicial !== '' ? '' : wp_kses_post($parcelas_geral); ?></p>
 
         <?php if ($sem_formulario) : ?>
             <div class="formatos-fora" data-formatos-fora>
@@ -96,6 +92,10 @@ $GLOBALS['product'] = $produto;
         <?php endif; ?>
 
         <p class="livro-compra__seguro"><?php echo conexao_livro_svg('cadeado'); // phpcs:ignore WordPress.Security.EscapeOutput ?> Compra segura</p>
+
+        <?php if ($fora) : ?>
+            <p class="livro-compra__fora-nota">Este formato é vendido em outro site. O botão “Comprar agora” abre a página de compra.</p>
+        <?php endif; ?>
     </div>
 
     <?php if ($com_frete) : ?>

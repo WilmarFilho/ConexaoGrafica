@@ -8554,7 +8554,7 @@ html.amostra-aberta {
 }
 
 /* formato vendido em outro site (impresso na SBUS, e-book na Amazon): com ele escolhido,
-   o botão de compra é o link para o outro site, no lugar do preço e dos botões da loja */
+   o botão de compra é o link para o outro site, no lugar dos botões da loja */
 .compra__principal--fora,
 .livro-compra__fora-nota {
   display: none;
@@ -8565,19 +8565,23 @@ html.amostra-aberta {
   display: flex;
 }
 
+/* o preço do formato continua no topo, como nos formatos da loja; saem a quantidade,
+   o carrinho e as parcelas, que só valem para o que a loja vende */
 .livro-compra[data-formato-fora] .variations_button .quantity,
 .livro-compra[data-formato-fora] .variations_button button,
-.livro-compra[data-formato-fora] .livro-compra__preco,
-.livro-compra[data-formato-fora] .livro-compra__parcelas {
+.livro-compra[data-formato-fora] .livro-compra__parcelas,
+.livro-compra__preco:empty {
   display: none;
 }
 
+/* o aviso fica no fim da caixa, abaixo de "Compra segura" */
 .livro-compra[data-formato-fora] .livro-compra__fora-nota {
   display: block;
-  margin: 24px 0 0;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 25px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: center;
   color: var(--livro-cinza);
 }
 

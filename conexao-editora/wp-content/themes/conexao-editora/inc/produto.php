@@ -279,6 +279,43 @@ function conexao_formato_fora_inicial(WC_Product $produto): string
     return '';
 }
 
+/**
+ * Variação de cada formato vendido em outro site que tem preço cadastrado. A loja
+ * não vende esse formato, mas o preço dele (o da outra loja, mantido no campo de
+ * preço do formato) aparece na página e nos cartões do livro.
+ *
+ * @return array<string, WC_Product_Variation>
+ */
+function conexao_variacoes_fora(WC_Product $produto): array
+{
+    $fora = conexao_formatos_fora($produto);
+    $variacoes = [];
+
+    foreach ($fora ? $produto->get_children() : [] as $filho) {
+        $variacao = wc_get_product($filho);
+
+        if (! $variacao instanceof WC_Product_Variation || $variacao->get_status() !== 'publish') {
+            continue;
+        }
+
+        $formato = conexao_formato_variacao($variacao);
+
+        if (isset($fora[$formato]) && $variacao->get_price() !== '') {
+            $variacoes[$formato] = $variacao;
+        }
+    }
+
+    return $variacoes;
+}
+
+/** Preço (HTML) do formato vendido em outro site; vazio quando o formato não tem preço cadastrado. */
+function conexao_preco_formato_fora(WC_Product $produto, string $formato): string
+{
+    $variacao = conexao_variacoes_fora($produto)[$formato] ?? null;
+
+    return $variacao ? (string) $variacao->get_price_html() : '';
+}
+
 /** Preços dos formatos que a loja vende (sem os formatos vendidos em outro site). */
 function conexao_precos_da_loja(WC_Product $produto): array
 {
@@ -437,9 +474,9 @@ add_action('woocommerce_product_options_general_product_data', function (): void
     woocommerce_wp_text_input([
         'id' => '_conexao_texto_externo',
         'label' => 'Texto do botão externo',
-        'placeholder' => 'Comprar no site oficial',
+        'placeholder' => 'Comprar agora',
         'desc_tip' => true,
-        'description' => 'Só vale com o link acima. Em branco: "Comprar no site oficial".',
+        'description' => 'Só vale com o link acima. Em branco: "Comprar agora", igual ao dos demais livros.',
     ]);
 
     woocommerce_wp_text_input([
@@ -448,7 +485,7 @@ add_action('woocommerce_product_options_general_product_data', function (): void
         'type' => 'url',
         'placeholder' => 'https://',
         'desc_tip' => true,
-        'description' => 'Endereço onde se compra o impresso (o site da SBUS, por exemplo). Preenchido, a loja deixa de vender o impresso deste livro: o formato Impresso continua na escolha de formato e o botão "Comprar" abre este endereço em outra aba.',
+        'description' => 'Endereço onde se compra o impresso (o site da SBUS, por exemplo). Preenchido, a loja deixa de vender o impresso deste livro: o formato Impresso continua na escolha de formato e o botão "Comprar agora" abre este endereço em outra aba. O preço mostrado é o cadastrado no formato Impresso (aba Variações).',
     ]);
 
     woocommerce_wp_text_input([
@@ -457,7 +494,7 @@ add_action('woocommerce_product_options_general_product_data', function (): void
         'type' => 'url',
         'placeholder' => 'https://',
         'desc_tip' => true,
-        'description' => 'Endereço onde se compra o e-book (a Amazon, por exemplo). Preenchido, a loja deixa de vender o e-book deste livro: o formato E-book continua na escolha de formato e o botão "Comprar" abre este endereço em outra aba.',
+        'description' => 'Endereço onde se compra o e-book (a Amazon, por exemplo). Preenchido, a loja deixa de vender o e-book deste livro: o formato E-book continua na escolha de formato e o botão "Comprar agora" abre este endereço em outra aba. O preço mostrado é o cadastrado no formato E-book (aba Variações).',
     ]);
 
     echo '</div>';
@@ -511,9 +548,15 @@ function conexao_preco_livro(WC_Product $produto): string
     }
 
     $precos = conexao_precos_da_loja($produto);
+
+    // o formato vendido em outro site entra com o preço cadastrado nele
+    foreach (conexao_variacoes_fora($produto) as $variacao) {
+        $precos[] = (float) $variacao->get_price();
+    }
+
     $pagos = array_filter($precos, static fn (float $p): bool => $p > 0);
 
-    // todos os formatos vendidos em outro site: a loja não tem preço a mostrar
+    // formatos vendidos em outro site e sem preço cadastrado: não há preço a mostrar
     if (! $precos && conexao_formatos_fora($produto)) {
         return '';
     }
@@ -554,20 +597,23 @@ function conexao_venda_externa(WC_Product $produto): ?array
 
     $texto = (string) get_post_meta($id, '_conexao_texto_externo', true);
 
-    return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar no site oficial'];
+    return ['url' => $url, 'texto' => $texto !== '' ? $texto : 'Comprar agora'];
 }
 
 /**
- * Botões "Comprar" dos formatos vendidos em outro site: o mesmo botão principal,
- * no mesmo lugar, que em vez de abrir o carrinho leva à página de compra. Nascem
- * escondidos; aparece o do formato escolhido (theme.js e o CSS da caixa de compra).
+ * Botões "Comprar agora" dos formatos vendidos em outro site: o mesmo botão
+ * principal, no mesmo lugar e com o mesmo texto, que em vez de abrir o carrinho
+ * leva à página de compra. Nascem escondidos; aparece o do formato escolhido
+ * (theme.js e o CSS da caixa de compra). Cada um leva o preço do seu formato, que
+ * o theme.js põe no topo da caixa.
  */
 function conexao_botoes_formatos_fora(WC_Product $produto): void
 {
     foreach (conexao_formatos_fora($produto) as $formato => $url) {
         printf(
-            '<a class="btn btn--azul btn--bloco compra__principal compra__principal--fora" data-formato="%s" href="%s" target="_blank" rel="noopener noreferrer">Comprar</a>',
+            '<a class="btn btn--azul btn--bloco compra__principal compra__principal--fora" data-formato="%s" data-preco="%s" href="%s" target="_blank" rel="noopener noreferrer">Comprar agora</a>',
             esc_attr($formato),
+            esc_attr(conexao_preco_formato_fora($produto, $formato)),
             esc_url($url)
         );
     }
