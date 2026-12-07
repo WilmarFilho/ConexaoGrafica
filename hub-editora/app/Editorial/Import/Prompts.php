@@ -37,7 +37,7 @@ Nesta chamada, extraia só a obra e o sumário (as pessoas são extraídas em ou
 - Dados da obra: título, subtítulo, tipo (obra organizada com vários autores = edited_book), edição, idioma, editora, cidade, ano, data completa se houver, total de páginas, ISBN do impresso e do e-book (a ficha catalográfica costuma distinguir "ISBN" de "ISBN e-book/EPUB/PDF").
 - Sumário completo: só capítulos de conteúdo, na ordem, com seção/parte, número, título, autores (se o sumário trouxer) e a página impressa inicial. Apresentação, prefácio, índice e anexos não são capítulos; informe a página do primeiro item depois do último capítulo em end_of_chapters_printed_page.
 - Resumo e palavras-chave da obra só se estiverem impressos (literalmente).
-- Licença Creative Commons só se estiver impressa (costuma vir na ficha catalográfica ou no verso da folha de rosto, como "Esta obra está licenciada sob CC BY-NC 4.0"); informe o código. "Todos os direitos reservados" não é licença Creative Commons: deixe vazio.
+- Direitos autorais só como estiverem impressos (costumam vir na ficha catalográfica ou no verso da folha de rosto). Licença Creative Commons, como "Esta obra está licenciada sob CC BY-NC 4.0": informe o código dela. "Todos os direitos reservados" ou "É proibida a reprodução total ou parcial" sem licença Creative Commons: informe copyright. Nada impresso: deixe vazio.
 TXT;
     }
 

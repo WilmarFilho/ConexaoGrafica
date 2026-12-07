@@ -275,10 +275,15 @@ class BookWizard
                 TagsInput::make('keywords_en')->label('Keywords (inglês)')->splitKeys(['Tab', ',']),
                 Textarea::make('synopsis')->label('Sinopse comercial')->rows(3)->maxLength(5000)
                     ->helperText('Texto da página do site; não vai para a Crossref.'),
-                CheckboxList::make('licenses')->label('Direitos autorais (licença Creative Commons)')
+                CheckboxList::make('licenses')->label('Direitos autorais (licença)')
                     ->options(License::options())
                     ->descriptions(License::descriptions())
-                    ->helperText('Aparece no site, na ficha e no registro do DOI. Pode marcar mais de uma. Os capítulos usam a do livro, salvo se tiverem a sua.'),
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (License::conflicting($value)) {
+                            $fail('"Todos os direitos reservados" não combina com licença Creative Commons: deixe só uma das duas.');
+                        }
+                    })
+                    ->helperText('Obrigatória para enviar o livro à revisão. Aparece na aba Licença do site, na ficha e no registro do DOI. Livro vendido normalmente: "Todos os direitos reservados". Das Creative Commons pode marcar mais de uma. Os capítulos usam a do livro, salvo se tiverem a sua.'),
                 Repeater::make('references')->label('Referências da obra')
                     ->defaultItems(0)->collapsed()->addActionLabel('Adicionar referência')->columns(4)
                     ->itemLabel(fn (array $state) => Str::limit($state['text'] ?? 'Referência', 80))

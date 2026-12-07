@@ -198,7 +198,7 @@ class EditorialAccessTest extends TestCase
     public function test_view_page_shows_the_transition_actions_by_role_and_runs_them(): void
     {
         $book = $this->tratado();
-        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null]);
+        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null, 'licenses' => ['copyright']]);
 
         $this->panel($this->user('editor'));
         Livewire::test(ViewBook::class, ['record' => $book->getRouteKey()])

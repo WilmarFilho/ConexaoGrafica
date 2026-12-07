@@ -8361,6 +8361,7 @@ html.amostra-aberta {
   margin-bottom: 2px;
   font-family: var(--fonte);
   font-size: 16px;
+  color: var(--livro-tinta);
 }
 
 .livro-licenca__texto a {

@@ -83,6 +83,11 @@ class ChapterForm
                         TagsInput::make('keywords')->label('Palavras-chave')->splitKeys(['Tab', ',']),
                         CheckboxList::make('licenses')->label('Direitos autorais do capítulo')
                             ->options(License::options())
+                            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                                if (License::conflicting($value)) {
+                                    $fail('"Todos os direitos reservados" não combina com licença Creative Commons: deixe só uma das duas.');
+                                }
+                            })
                             ->helperText('Deixe em branco para usar a licença do livro. Marque só se o capítulo tiver licença diferente.'),
                         Repeater::make('references')->label('Referências')
                             ->defaultItems(0)->collapsed()->addActionLabel('Adicionar referência')->columns(4)

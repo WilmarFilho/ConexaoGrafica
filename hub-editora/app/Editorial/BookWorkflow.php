@@ -89,8 +89,11 @@ class BookWorkflow
                 $notApproved->isNotEmpty() ? $notApproved->count().' ainda não aprovado(s)' : null);
         }
 
-        $add('licenses', 'Direitos autorais (licença)', License::normalize($book->licenses ?? []) !== [], 'info',
-            'Sem licença, o site, a ficha e o DOI não informam os direitos autorais.');
+        // obrigatória: sem ela a página do livro e a dos capítulos ficam sem a aba Licença
+        $add('licenses', 'Direitos autorais (licença)', License::defined($book->licenses ?? []), 'review',
+            License::conflicting($book->licenses ?? [])
+                ? '"Todos os direitos reservados" não combina com licença Creative Commons: deixe só uma das duas.'
+                : 'Escolha "Todos os direitos reservados" ou uma licença Creative Commons na etapa de resumo do livro.');
 
         $placeholders = PlaceholderText::hits($book);
         $add('placeholders', 'Sem texto de teste (marcadores internos)', $placeholders === [], 'review',

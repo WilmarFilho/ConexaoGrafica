@@ -223,6 +223,8 @@ class EditorialTest extends TestCase
         }
 
         $book->update(['isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null]);
+        $this->assertSame(['Direitos autorais (licença)'], BookWorkflow::pending($book->fresh(), 'review'), 'sem licença o livro não vai à revisão');
+        $book->update(['licenses' => ['copyright']]);
         $this->assertTrue(BookWorkflow::isReadyForReview($book->fresh()));
         $this->assertSame([], BookWorkflow::pending($book->fresh(), 'approve'));
 
@@ -282,7 +284,7 @@ class EditorialTest extends TestCase
 
         $editor = User::factory()->editor()->create();
         $book = $this->tratado();
-        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null]);
+        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null, 'licenses' => ['copyright']]);
         $chapter = $book->chapters()->firstOrFail();
 
         // o rascunho aceita o marcador; a revisão, não
@@ -327,7 +329,7 @@ class EditorialTest extends TestCase
     {
         $revisor = User::factory()->revisor()->create();
         $book = $this->tratado();
-        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null]);
+        $book->update(['status' => 'draft', 'isbn_print' => '978-85-333-0227-3', 'isbn_ebook' => null, 'licenses' => ['copyright']]);
 
         $pendente = $this->chapterFor($book, ['title' => 'Novo capítulo', 'first_page' => 53, 'last_page' => 60]);
         $semNada = Person::create(['name' => 'Fulano de Tal']);

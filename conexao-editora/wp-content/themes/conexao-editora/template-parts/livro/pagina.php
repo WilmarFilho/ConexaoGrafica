@@ -66,6 +66,11 @@ if ($referencias) {
     $abas['referencias'] = 'Referências';
 }
 
+// a licença fica numa aba própria, entre as referências e as avaliações
+if ($c['licencas']) {
+    $abas['licenca'] = 'Licença';
+}
+
 if ($com_avaliacoes) {
     $abas['avaliacoes'] = sprintf('Avaliações <span class="livro-abas__qtd">(%d)</span>', $avaliacoes);
 }
@@ -370,25 +375,6 @@ get_header();
                         <?php endif; ?>
                     </dl>
 
-                    <?php if ($c['licencas']) : ?>
-                        <h3 class="livro-secao">Direitos autorais</h3>
-                        <ul class="livro-licencas">
-                            <?php foreach ($c['licencas'] as $licenca) : ?>
-                                <li class="livro-licenca">
-                                    <span class="livro-licenca__selos" aria-hidden="true">
-                                        <?php foreach ((array) ($licenca['elements'] ?? []) as $elemento) : ?>
-                                            <span class="livro-licenca__selo"><?php echo esc_html($elemento === 'zero' ? '0' : strtoupper((string) $elemento)); ?></span>
-                                        <?php endforeach; ?>
-                                    </span>
-                                    <span class="livro-licenca__texto">
-                                        <strong><a href="<?php echo esc_url((string) ($licenca['url'] ?? '')); ?>" target="_blank" rel="license noopener"><?php echo esc_html((string) ($licenca['name'] ?? '')); ?></a></strong>
-                                        <?php echo esc_html((string) ($licenca['statement'] ?? '')); ?>
-                                    </span>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-
                     <?php if ($tem_doi) : ?>
                         <h3 class="livro-secao" id="como-citar">Como citar este livro</h3>
                         <?php conexao_doi_bloco_citacoes(conexao_doi_citacoes_livro($livro), 'citar-livro'); ?>
@@ -398,6 +384,12 @@ get_header();
                 <?php if ($referencias) : ?>
                     <div class="livro-abas__painel" data-painel="referencias" hidden>
                         <?php conexao_doi_referencias($referencias); ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($c['licencas']) : ?>
+                    <div class="livro-abas__painel" data-painel="licenca" hidden>
+                        <?php get_template_part('template-parts/livro/licencas', null, ['licencas' => $c['licencas']]); ?>
                     </div>
                 <?php endif; ?>
 

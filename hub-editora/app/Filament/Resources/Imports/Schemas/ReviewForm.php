@@ -114,7 +114,7 @@ class ReviewForm
                 ]),
 
                 Section::make('Direitos autorais')
-                    ->description('Licença Creative Commons do livro. A IA só marca se estiver impressa no PDF; os capítulos usam a do livro.')
+                    ->description('Obrigatório para o livro ir à revisão: "Todos os direitos reservados" ou uma licença Creative Commons. A IA só marca o que estiver impresso no PDF; os capítulos usam a do livro.')
                     ->schema([
                         self::field(CheckboxList::make('book.licenses')->hiddenLabel()->options(License::options())->columns(2), 'licenses', $ctx),
                     ]),

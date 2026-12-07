@@ -68,6 +68,13 @@ if ($referencias) {
     $abas['referencias'] = 'Referências';
 }
 
+// a licença do capítulo; sem uma própria, vale a do livro
+$licencas = array_values(array_filter((array) ($capitulo['licenses'] ?? []), 'is_array')) ?: (array) $c['licencas'];
+
+if ($licencas) {
+    $abas['licenca'] = 'Licença';
+}
+
 if ($com_avaliacoes) {
     $abas['avaliacoes'] = sprintf('Avaliações <span class="livro-abas__qtd">(%d)</span>', $avaliacoes);
 }
@@ -268,6 +275,12 @@ get_header();
                 <?php if ($referencias) : ?>
                     <div class="livro-abas__painel" data-painel="referencias" hidden>
                         <?php conexao_doi_referencias($referencias); ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($licencas) : ?>
+                    <div class="livro-abas__painel" data-painel="licenca" hidden>
+                        <?php get_template_part('template-parts/livro/licencas', null, ['licencas' => $licencas]); ?>
                     </div>
                 <?php endif; ?>
 

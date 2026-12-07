@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
 class Analyzer
 {
     /** Sobe quando qualquer prompt ou schema muda; fica gravado em imports.prompt_version. */
-    public const PROMPT_VERSION = '2026-11-05.1';
+    public const PROMPT_VERSION = '2026-12-07.1';
 
     public const FORMAT = 'conexao-doi/import-proposal@1';
 

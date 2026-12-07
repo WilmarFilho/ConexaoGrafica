@@ -3,15 +3,27 @@
 namespace App\Editorial;
 
 /**
- * Licenças Creative Commons dos direitos autorais (livro e capítulo). O código é o
- * que fica gravado; o texto explica ao leitor o que pode fazer com a obra e vai no
- * site e na ficha; a URL canônica vai no XML da Crossref (`ai:license_ref`).
- * Um livro pode ter mais de uma; capítulo sem licença própria herda as do livro.
+ * Direitos autorais do livro e do capítulo: "todos os direitos reservados" ou uma
+ * das licenças Creative Commons. O código é o que fica gravado; o texto explica ao
+ * leitor o que pode fazer com a obra e vai no site e na ficha; a URL canônica vai no
+ * XML da Crossref (`ai:license_ref`). Um livro pode ter mais de uma Creative Commons;
+ * capítulo sem licença própria herda as do livro. Definir a licença é obrigatório
+ * para o livro ir à revisão (pedido do Romario, 06/12/2026).
  */
 final class License
 {
+    /** Obra sem licença aberta: não combina com nenhuma Creative Commons e não tem URL. */
+    public const RESERVED = 'copyright';
+
     /** @var array<string, array{name:string, title:string, url:string, elements:list<string>, text:string}> */
     public const ALL = [
+        self::RESERVED => [
+            'name' => 'Todos os direitos reservados',
+            'title' => '',
+            'url' => '',
+            'elements' => ['c'],
+            'text' => 'Nenhuma parte desta obra pode ser reproduzida, distribuída ou adaptada, por qualquer meio, sem autorização prévia e por escrito dos titulares dos direitos autorais.',
+        ],
         'cc-by' => [
             'name' => 'CC BY 4.0',
             'title' => 'Atribuição 4.0 Internacional',
@@ -66,7 +78,7 @@ final class License
     /** Opções para os formulários: código → "CC BY-NC 4.0 · Atribuição-NãoComercial…". */
     public static function options(): array
     {
-        return array_map(fn (array $l) => $l['name'].' · '.$l['title'], self::ALL);
+        return array_map(fn (array $l) => $l['title'] !== '' ? $l['name'].' · '.$l['title'] : $l['name'], self::ALL);
     }
 
     /** Texto de cada opção, para a descrição sob a caixa de seleção. */
@@ -87,6 +99,20 @@ final class License
         return array_values(array_filter(array_keys(self::ALL), fn ($k) => in_array($k, $codes, true)));
     }
 
+    /** "Todos os direitos reservados" marcado junto com uma Creative Commons: uma desmente a outra. */
+    public static function conflicting(mixed $codes): bool
+    {
+        $codes = self::normalize($codes);
+
+        return in_array(self::RESERVED, $codes, true) && count($codes) > 1;
+    }
+
+    /** Há licença definida e ela não se contradiz: o que o checklist do livro exige. */
+    public static function defined(mixed $codes): bool
+    {
+        return self::normalize($codes) !== [] && ! self::conflicting($codes);
+    }
+
     /**
      * Licenças completas para o site e a ficha. `$subject` entra na frase de abertura
      * ("Este livro está licenciado sob…", "Este capítulo está licenciado sob…").
@@ -98,7 +124,7 @@ final class License
         $out = [];
         foreach (self::normalize($codes) as $code) {
             $l = self::ALL[$code];
-            $statement = $code === 'cc0'
+            $statement = in_array($code, ['cc0', self::RESERVED], true)
                 ? $l['text']
                 : "{$subject} sob uma Licença Creative Commons {$l['title']} ({$l['name']}). {$l['text']}";
             $out[] = ['code' => $code] + $l + ['statement' => $statement];
@@ -110,6 +136,6 @@ final class License
     /** @return list<string> URLs canônicas, para o XML da Crossref. */
     public static function urls(array $codes): array
     {
-        return array_map(fn ($code) => self::ALL[$code]['url'], self::normalize($codes));
+        return array_values(array_filter(array_map(fn ($code) => self::ALL[$code]['url'], self::normalize($codes))));
     }
 }
