@@ -11057,15 +11057,14 @@ a.minha-conta__entrega-digital:hover {
 }
 
 .ajuda-card__painel {
-  padding-block: 6px;
+  padding-block: 0 6px;
 }
 
+/* a linha fica acima de cada pergunta e a da primeira visível some no corte do
+   painel: na busca, com perguntas escondidas, não sobra linha solta no fim */
 .ajuda-pergunta {
-  border-bottom: 1px solid var(--linha-forte);
-}
-
-.ajuda-pergunta:last-child {
-  border-bottom: 0;
+  margin-top: -1px;
+  border-top: 1px solid var(--linha-forte);
 }
 
 .ajuda-pergunta__titulo,
@@ -11166,7 +11165,7 @@ a.minha-conta__entrega-digital:hover {
   }
 
   .ajuda-card__painel {
-    padding-block: 4px;
+    padding-block: 0 4px;
   }
 
   .ajuda-resultado p {
