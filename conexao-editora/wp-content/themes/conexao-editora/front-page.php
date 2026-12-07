@@ -13,7 +13,7 @@ get_template_part('template-parts/home/hero');
 get_template_part('template-parts/home/vitrine', null, [
     'titulo' => 'Lançamentos',
     'tipo' => 'lancamentos',
-    'url' => class_exists('WooCommerce') ? wc_get_page_permalink('shop') : home_url('/livros/'),
+    'url' => home_url('/lancamentos/'),
 ]);
 get_template_part('template-parts/home/categorias');
 get_template_part('template-parts/home/destaque');

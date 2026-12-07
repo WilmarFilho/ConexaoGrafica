@@ -42,6 +42,8 @@ $GLOBALS['product'] = $produto;
 <div class="livro-caixa">
     <?php // a página abre no primeiro formato do layout; se ele é vendido em outro site, o botão já nasce levando para lá (theme.js cuida da troca) ?>
     <div class="compra livro-compra" data-compra data-parcelas="<?php echo esc_attr($parcelas); ?>"<?php echo $fora_inicial !== '' ? ' data-formato-fora="'.esc_attr($fora_inicial).'"' : ''; ?>>
+        <?php conexao_erros_da_compra(); ?>
+
         <?php // data-geral guarda o preço e as parcelas do livro, para o theme.js voltar a eles ao sair do formato de outro site ?>
         <p class="livro-compra__preco" data-compra-preco<?php echo $fora ? ' data-geral="'.esc_attr($preco_geral).'"' : ''; ?>><?php echo wp_kses_post($preco_aberto); ?></p>
 

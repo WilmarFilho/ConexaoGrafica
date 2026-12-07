@@ -179,14 +179,16 @@ menu_item_pagina topo "a-editora" "Sobre a Conexão Editora"
 menu_item_pagina topo "eventos" "Eventos"
 menu_item_pagina topo "faq" "F.A.Q"
 
-for slug in quem-somos nossa-missao conselho-editorial premios-e-selos trabalhe-conosco imprensa; do
+# Catálogo: as listas de livros. Editora: as páginas institucionais (o Conselho
+# editorial fica fora do rodapé até haver integrantes aprovados).
+for slug in lancamentos mais-vendidos pre-vendas colecoes-e-series; do
   menu_item_pagina rodape-catalogo "$slug"
 done
-for slug in lancamentos mais-vendidos pre-vendas colecoes-e-series; do
+$CLI menu item add-custom rodape-catalogo "Autores" "/autores/" >/dev/null
+$CLI menu item add-post rodape-catalogo "$LOJA_ID" --title="Categorias" >/dev/null
+for slug in quem-somos nossa-missao premios-e-selos trabalhe-conosco imprensa; do
   menu_item_pagina rodape-editora "$slug"
 done
-$CLI menu item add-custom rodape-editora "Autores" "/autores/" >/dev/null
-$CLI menu item add-post rodape-editora "$LOJA_ID" --title="Categorias" >/dev/null
 for slug in central-de-ajuda como-comprar formas-de-pagamento entrega-e-prazos trocas-e-devolucoes acompanhe-seu-pedido; do
   menu_item_pagina rodape-ajuda "$slug"
 done

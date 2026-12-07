@@ -11037,3 +11037,165 @@ a.minha-conta__entrega-digital:hover {
   }
 }
 .catalogo-topo__bio{max-width:72ch}
+
+/* ---------- central de ajuda: perguntas com resposta e busca na página ---------- */
+/* o cartão e a pergunta têm display próprio: o atributo hidden precisa vencer */
+.ajuda-card[hidden],
+.ajuda-pergunta[hidden],
+.ajuda-resultado[hidden],
+.ajuda-resultado [hidden] {
+  display: none;
+}
+
+/* com as respostas o painel fica alto: o resumo e o +/- sobem para o topo do cartão */
+.ajuda-card[open] {
+  align-items: start;
+}
+
+.ajuda-card[open] .ajuda-card__botao {
+  top: 41px;
+}
+
+.ajuda-card__painel {
+  padding-block: 6px;
+}
+
+.ajuda-pergunta {
+  border-bottom: 1px solid var(--linha-forte);
+}
+
+.ajuda-pergunta:last-child {
+  border-bottom: 0;
+}
+
+.ajuda-pergunta__titulo,
+.ajuda-pergunta--simples {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin: 0;
+  padding: 11px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--azul-escuro);
+}
+
+.ajuda-pergunta__titulo {
+  cursor: pointer;
+  list-style: none;
+  border-radius: 4px;
+}
+
+.ajuda-pergunta__titulo::-webkit-details-marker {
+  display: none;
+}
+
+.ajuda-pergunta__titulo:hover {
+  color: var(--azul);
+}
+
+/* seta que vira quando a resposta abre */
+.ajuda-pergunta__titulo::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 4px 4px 0 0;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .2s ease;
+}
+
+.ajuda-pergunta[open] > .ajuda-pergunta__titulo::after {
+  margin-top: 8px;
+  transform: rotate(-135deg);
+}
+
+.ajuda-pergunta__numero {
+  color: var(--azul);
+  font-variant-numeric: tabular-nums;
+}
+
+.ajuda-pergunta__resposta {
+  padding: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--tinta);
+}
+
+.ajuda-pergunta__resposta p {
+  margin: 0;
+  max-width: 64ch;
+}
+
+.ajuda-pergunta__resposta a {
+  color: var(--azul);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* faixa com o resultado da busca */
+.ajuda-resultado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--azul-lavado);
+  font-size: 13px;
+  color: var(--azul-escuro);
+}
+
+.ajuda-resultado p {
+  margin: 0 auto 0 0;
+  font-weight: 600;
+}
+
+.ajuda-resultado__limpar {
+  color: var(--azul);
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  .ajuda-card[open] .ajuda-card__botao {
+    top: 32px;
+  }
+
+  .ajuda-card__painel {
+    padding-block: 4px;
+  }
+
+  .ajuda-resultado p {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- caixa de compra: erros da loja (limite de exemplares, estoque) ---------- */
+.compra__erros {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #F3C2C2;
+  border-radius: 8px;
+  background: #FDE8E8;
+  color: var(--tinta);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.compra__erros p {
+  margin: 0;
+}
+
+.compra__erros p + p {
+  margin-top: 6px;
+}
+
+.compra__erros a {
+  color: var(--azul-escuro);
+  font-weight: 700;
+  text-decoration: underline;
+}

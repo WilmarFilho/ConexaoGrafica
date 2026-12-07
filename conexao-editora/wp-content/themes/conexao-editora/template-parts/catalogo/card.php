@@ -1,6 +1,6 @@
 <?php
 /**
- * Cartão de livro do catálogo: capa, título, autores, preço e "ver mais".
+ * Cartão de livro do catálogo: capa, título, autores, preço e o botão que abre a página do livro.
  */
 
 if (! defined('ABSPATH')) {
@@ -37,5 +37,5 @@ $autores = conexao_autores($product);
         ?>
     </p>
 
-    <a class="btn btn--contorno btn--bloco btn--pequeno" href="<?php the_permalink(); ?>">Ver mais</a>
+    <a class="btn btn--contorno btn--bloco btn--pequeno" href="<?php the_permalink(); ?>">Escolher formato</a>
 </article>

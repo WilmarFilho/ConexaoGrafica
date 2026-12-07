@@ -57,6 +57,7 @@ $email_contato = get_theme_mod('conexao_email', 'contato@conexaoeditora.com.br')
         </div>
 
         <?php
+        // Catálogo reúne as listas de livros; Editora, as páginas institucionais
         $colunas = [
             'rodape-catalogo' => 'Catálogo',
             'rodape-editora' => 'Editora',

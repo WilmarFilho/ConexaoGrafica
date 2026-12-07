@@ -549,6 +549,118 @@
         });
     }
 
+    /* central de ajuda: a busca filtra perguntas e respostas na própria página.
+       A página já chega filtrada pelo endereço (?duvida=); aqui o filtro acompanha
+       a digitação, sem recarregar. */
+    var buscaAjuda = document.querySelector('[data-ajuda-busca]');
+    var resultadoAjuda = document.querySelector('[data-ajuda-resultado]');
+
+    if (buscaAjuda && resultadoAjuda) {
+        var campoAjuda = buscaAjuda.querySelector('input[type="search"]');
+        var contagemAjuda = resultadoAjuda.querySelector('[data-ajuda-contagem]');
+        var atalhoRastreio = resultadoAjuda.querySelector('[data-ajuda-rastreio]');
+        var atalhoContato = resultadoAjuda.querySelector('[data-ajuda-contato]');
+        var limparAjuda = resultadoAjuda.querySelector('[data-ajuda-limpar]');
+        var cartoesAjuda = [].slice.call(document.querySelectorAll('.ajuda-card'));
+
+        var semAcento = function (texto) {
+            return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+        };
+
+        var filtrarAjuda = function () {
+            var digitado = campoAjuda.value.trim();
+            var termo = semAcento(digitado);
+            var achadas = [];
+
+            cartoesAjuda.forEach(function (cartao, indice) {
+                var noTema = 0;
+
+                [].forEach.call(cartao.querySelectorAll('[data-ajuda-pergunta]'), function (pergunta) {
+                    var casa = termo === '' || semAcento(pergunta.textContent).indexOf(termo) !== -1;
+
+                    pergunta.hidden = !casa;
+
+                    if (termo === '') {
+                        pergunta.open = false;
+                    } else if (casa) {
+                        noTema++;
+                        achadas.push(pergunta);
+                    }
+                });
+
+                // na busca abrem os temas com resposta encontrada; fora dela, o primeiro
+                cartao.hidden = termo !== '' && noTema === 0;
+                cartao.open = termo === '' ? indice === 0 : noTema > 0;
+            });
+
+            atalhos.forEach(function (atalho, indice) {
+                atalho.classList.toggle('ajuda-atalho--ativo', termo === '' && indice === 0);
+            });
+
+            resultadoAjuda.hidden = termo === '';
+
+            if (termo === '') {
+                return;
+            }
+
+            // poucas respostas encontradas já abrem; muitas ficam em lista, para escolher
+            achadas.forEach(function (pergunta) {
+                pergunta.open = achadas.length <= 4;
+            });
+
+            if (achadas.length === 0) {
+                contagemAjuda.textContent = 'Não encontramos respostas para “' + digitado + '”. Fale com a nossa equipe.';
+            } else {
+                contagemAjuda.textContent = achadas.length + (achadas.length === 1 ? ' resposta' : ' respostas') + ' para “' + digitado + '”.';
+            }
+
+            atalhoRastreio.hidden = !/rastre|acompanh/.test(termo);
+            atalhoContato.hidden = achadas.length > 0;
+        };
+
+        campoAjuda.addEventListener('input', filtrarAjuda);
+
+        // Enter não recarrega: leva o foco à primeira resposta encontrada
+        buscaAjuda.addEventListener('submit', function (evento) {
+            evento.preventDefault();
+            filtrarAjuda();
+
+            var primeira = document.querySelector('.ajuda-card:not([hidden]) [data-ajuda-pergunta]:not([hidden]) summary');
+
+            if (campoAjuda.value.trim() !== '' && primeira) {
+                primeira.focus();
+                primeira.scrollIntoView({ behavior: semMovimento.matches ? 'auto' : 'smooth', block: 'center' });
+            }
+        });
+
+        limparAjuda.addEventListener('click', function (evento) {
+            evento.preventDefault();
+            campoAjuda.value = '';
+            filtrarAjuda();
+            campoAjuda.focus();
+        });
+
+        // link direto para uma resposta (#duvida-20): abre o tema e a resposta
+        var abrirDuvida = function () {
+            var alvo = /^#duvida-\d+$/.test(window.location.hash) ? document.querySelector(window.location.hash) : null;
+
+            if (!alvo) {
+                return;
+            }
+
+            cartoesAjuda.forEach(function (cartao) {
+                cartao.open = cartao.contains(alvo);
+            });
+
+            alvo.hidden = false;
+            alvo.open = true;
+            alvo.scrollIntoView({ block: 'center' });
+        };
+
+        abrirDuvida();
+        window.addEventListener('hashchange', abrirDuvida);
+    }
+
     /* envio do manuscrito: arrastar o arquivo e mostrar o nome escolhido */
     var areaArquivo = document.querySelector('[data-arquivo]');
 

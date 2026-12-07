@@ -24,6 +24,7 @@ require_once get_template_directory().'/inc/catalogo.php';
 require_once get_template_directory().'/inc/seo.php';
 require_once get_template_directory().'/inc/categorias.php';
 require_once get_template_directory().'/inc/produto.php';
+require_once get_template_directory().'/inc/limite.php';
 require_once get_template_directory().'/inc/livro.php';
 require_once get_template_directory().'/inc/migracao.php';
 require_once get_template_directory().'/inc/autores.php';
