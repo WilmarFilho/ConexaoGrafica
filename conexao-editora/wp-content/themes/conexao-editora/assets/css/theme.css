@@ -11175,7 +11175,8 @@ a.minha-conta__entrega-digital:hover {
 
 /* ---------- caixa de compra: erros da loja (limite de exemplares, estoque) ---------- */
 .compra__erros {
-  margin-bottom: 14px;
+  /* a caixa de compra não tem respiro no topo: quem dá é o primeiro item (o preço, 24px) */
+  margin: 24px 0 0;
   padding: 12px 14px;
   border: 1px solid #F3C2C2;
   border-radius: 8px;
