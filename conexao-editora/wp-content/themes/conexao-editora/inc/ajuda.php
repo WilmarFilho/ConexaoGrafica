@@ -35,7 +35,7 @@ function conexao_ajuda_topicos(): array
                 ],
                 [
                     'pergunta' => 'Como entro em contato?',
-                    'resposta' => 'Escreva para contato@conexaoeditora.com.br, chame no WhatsApp (62) 99822-8022 ou use o formulário em Contato. Atendemos de segunda a sexta, das 8h às 18h.',
+                    'resposta' => 'Escreva para contato@conexaoeditora.com.br, chame no WhatsApp (62) 99412-8344 ou use o formulário em Contato. Atendemos de segunda a sexta, das 8h às 18h.',
                 ],
             ],
         ],

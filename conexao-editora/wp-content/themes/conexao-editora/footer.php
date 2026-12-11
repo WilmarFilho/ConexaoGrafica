@@ -7,8 +7,8 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-$whatsapp = get_theme_mod('conexao_whatsapp', '5562998228022');
-$telefones = get_theme_mod('conexao_telefones', '62 99822-8022 / 62 3229.6147');
+$whatsapp = get_theme_mod('conexao_whatsapp', '5562994128344');
+$telefones = get_theme_mod('conexao_telefones', '62 99412-8344');
 $email_contato = get_theme_mod('conexao_email', 'contato@conexaoeditora.com.br');
 ?>
 </main>
