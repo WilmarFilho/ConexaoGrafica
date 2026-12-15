@@ -7,7 +7,10 @@ import '../config.dart';
 import '../dados/modelos.dart';
 import '../estado/app_estado.dart';
 import '../tema.dart';
+import '../ui/agenda.dart';
 import '../ui/comuns.dart';
+import '../ui/inscricao.dart';
+import 'reserva.dart';
 
 void abrirCurso(BuildContext context, Curso curso, {String? heroTag}) {
   Navigator.push(
@@ -77,6 +80,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     final topo = MediaQuery.paddingOf(context).top;
     final corCat = cat?.cor ?? Cores.coral;
     final fotoCat = cat == null ? '' : (cat.foto.isNotEmpty ? cat.foto : cat.miniatura);
+    final insc = e.logado ? e.inscricaoDe(c.id) : null;
 
     return Scaffold(
       backgroundColor: Cores.fundo,
@@ -206,7 +210,12 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
-                            children: [if (c.jaPassou) const Etiqueta('Turma encerrada', cor: Cores.textoSuave)],
+                            children: [
+                              // Com endereço, a turma é presencial; a inscrição é fechada com a equipe.
+                              if (c.local.isNotEmpty)
+                                const Etiqueta('Curso presencial', cor: Cores.marinho, icone: Icons.groups_rounded),
+                              if (c.jaPassou) const Etiqueta('Turma encerrada', cor: Cores.textoSuave),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -236,6 +245,16 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                         ],
                       ),
                     ),
+                    if (insc != null) ...[
+                      const SizedBox(height: 18),
+                      _Situacao(
+                        insc: insc,
+                        onMeusCursos: () {
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                          e.irPara(2);
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     Surgir(
                       indice: 1,
@@ -296,34 +315,141 @@ class _TelaDetalheState extends State<TelaDetalhe> {
           color: Colors.white,
           boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 18, offset: Offset(0, -4))],
         ),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: Cores.marinho),
-                onPressed: _consultor,
-                icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 20),
-                label: const Text('Falar com consultor'),
-              ),
-            ),
-            if (c.link.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: OutlinedButton(onPressed: () => abrirLink(context, c.link), child: const Text('Ver no site')),
-              ),
-            ],
-          ],
-        ),
+        child: Row(children: _acoes(insc)),
       ),
     );
+  }
+
+  /// Barra de baixo. Turma aberta: "Reservar vaga" (pré-inscrição pelo app) e o WhatsApp do
+  /// consultor ao lado. Com vaga pedida ou confirmada: agenda. Turma encerrada: só contato.
+  List<Widget> _acoes(Inscricao? insc) {
+    final whats = SizedBox(
+      width: 52,
+      height: 52,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(52, 52)),
+        onPressed: _consultor,
+        child: const FaIcon(FontAwesomeIcons.whatsapp, size: 22, semanticLabel: 'Falar com consultor'),
+      ),
+    );
+    if (insc != null && insc.ativa) {
+      return [
+        Expanded(
+          child: c.inicio != null
+              ? FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Cores.marinho),
+                  onPressed: () => adicionarNaAgenda(context, c),
+                  icon: const Icon(Icons.event_available_rounded, size: 22),
+                  label: const Text('Adicionar à agenda'),
+                )
+              : FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Cores.marinho),
+                  onPressed: _consultor,
+                  icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 20),
+                  label: const Text('Falar com consultor'),
+                ),
+        ),
+        if (c.inicio != null) ...[const SizedBox(width: 10), whats],
+      ];
+    }
+    if (c.jaPassou) {
+      return [
+        Expanded(
+          flex: 3,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Cores.marinho),
+            onPressed: _consultor,
+            icon: const FaIcon(FontAwesomeIcons.whatsapp, size: 20),
+            label: const Text('Falar com consultor'),
+          ),
+        ),
+        if (c.link.isNotEmpty) ...[
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: OutlinedButton(onPressed: () => abrirLink(context, c.link), child: const Text('Ver no site')),
+          ),
+        ],
+      ];
+    }
+    return [
+      Expanded(
+        child: FilledButton.icon(
+          onPressed: () => abrirReserva(context, c),
+          icon: const Icon(Icons.how_to_reg_rounded, size: 22),
+          label: const Text('Reservar vaga'),
+        ),
+      ),
+      const SizedBox(width: 10),
+      whats,
+    ];
   }
 
   static String _norm(String s) =>
       s.replaceAll(RegExp(r'<[^>]+>'), ' ').replaceAll(RegExp(r'[^A-Za-zÀ-ÿ0-9]+'), '').toLowerCase();
 
   static String _horas(String h) => RegExp(r'^\d+$').hasMatch(h) ? '$h horas' : h;
+}
+
+/// Situação do aluno neste curso (pré-inscrição ou matrícula), logo abaixo do título.
+class _Situacao extends StatelessWidget {
+  const _Situacao({required this.insc, required this.onMeusCursos});
+  final Inscricao insc;
+  final VoidCallback onMeusCursos;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = corStatus(insc.status);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+      decoration: BoxDecoration(
+        color: cor.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(Raios.medio),
+        border: Border.all(color: cor.withValues(alpha: .28)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(iconeStatus(insc.status), color: cor, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        insc.statusTexto,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: cor),
+                      ),
+                      if (insc.descricao.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(insc.descricao, style: const TextStyle(fontSize: 14, height: 1.4)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Wrap(
+            children: [
+              TextButton(onPressed: onMeusCursos, child: const Text('Ver em Meus cursos')),
+              if (insc.podeCancelar)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Cores.textoSuave),
+                  onPressed: () => cancelarPreInscricao(context, insc),
+                  child: const Text('Cancelar pré-inscrição'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BotaoRedondo extends StatelessWidget {

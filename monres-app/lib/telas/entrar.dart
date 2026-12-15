@@ -12,8 +12,9 @@ import '../estado/app_estado.dart';
 import '../tema.dart';
 import '../ui/comuns.dart';
 
-void abrirEntrar(BuildContext context) =>
-    Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => const TelaEntrar()));
+/// O futuro termina quando a tela fecha; quem chamou confere depois se o usuário entrou.
+Future<void> abrirEntrar(BuildContext context) =>
+    Navigator.push<void>(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => const TelaEntrar()));
 
 void abrirCadastro(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => const TelaCadastro()));

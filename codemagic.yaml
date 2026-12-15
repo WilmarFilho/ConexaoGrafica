@@ -98,6 +98,11 @@ workflows:
           fi
           case "$ULTIMO" in ''|*[!0-9]*) ULTIMO=0 ;; esac
           NOVO=$((ULTIMO + 1))
+          # Sem o ID da Apple não dá para perguntar o último build; o contador do Codemagic
+          # (uma unidade por execução) + 1 nunca repete o build 1, que já está no App Store Connect.
+          if [ "$ULTIMO" = "0" ]; then
+            NOVO=$(( ${PROJECT_BUILD_NUMBER:-${BUILD_NUMBER:-1}} + 1 ))
+          fi
           echo "Build número $NOVO (último no App Store Connect: $ULTIMO)"
           flutter build ipa --release --build-number="$NOVO" \
             --export-options-plist=/Users/builder/export_options.plist

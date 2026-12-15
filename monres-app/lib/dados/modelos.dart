@@ -141,6 +141,76 @@ class Curso {
   }
 }
 
+/// Situação do aluno num curso: pré-inscrição feita pelo app ou matrícula confirmada pela equipe.
+/// Os textos vêm do servidor; os daqui são reserva para quando ele não mandar.
+class Inscricao {
+  final Curso curso;
+
+  /// pre_inscricao | aguardando_pagamento | confirmada | concluida | cancelada
+  final String status;
+  final String statusTexto;
+  final String descricao;
+  final DateTime? data;
+  final bool podeCancelar;
+
+  const Inscricao({
+    required this.curso,
+    required this.status,
+    required this.statusTexto,
+    required this.descricao,
+    this.data,
+    required this.podeCancelar,
+  });
+
+  static const _textos = {
+    'pre_inscricao': 'Pré-inscrição realizada',
+    'aguardando_pagamento': 'Aguardando pagamento',
+    'confirmada': 'Inscrição confirmada',
+    'concluida': 'Curso concluído',
+    'cancelada': 'Cancelada',
+  };
+
+  factory Inscricao.fromJson(Map<String, dynamic> j) {
+    final st = _s(j['status']).isEmpty ? 'confirmada' : _s(j['status']);
+    return Inscricao(
+      curso: Curso.fromJson(Map<String, dynamic>.from(j['curso'] ?? const {})),
+      status: st,
+      statusTexto: _s(j['status_texto']).isNotEmpty ? _s(j['status_texto']) : (_textos[st] ?? st),
+      descricao: _s(j['descricao']),
+      data: DateTime.tryParse(_s(j['data'])),
+      podeCancelar: j['pode_cancelar'] == true,
+    );
+  }
+
+  /// Matrícula vinda da rota antiga (só a lista de cursos), para servidor sem a rota nova.
+  factory Inscricao.matricula(Curso c) => Inscricao(
+    curso: c,
+    status: c.jaPassou ? 'concluida' : 'confirmada',
+    statusTexto: _textos[c.jaPassou ? 'concluida' : 'confirmada']!,
+    descricao: '',
+    podeCancelar: false,
+  );
+
+  /// Ainda conta como vaga pedida ou garantida (não cancelada nem concluída).
+  bool get ativa => status == 'pre_inscricao' || status == 'aguardando_pagamento' || status == 'confirmada';
+  bool get confirmada => status == 'confirmada' || status == 'concluida';
+
+  /// Passo atual na linha pré-inscrição → pagamento → confirmada (0 a 2); -1 quando cancelada.
+  int get etapa {
+    switch (status) {
+      case 'pre_inscricao':
+        return 0;
+      case 'aguardando_pagamento':
+        return 1;
+      case 'confirmada':
+      case 'concluida':
+        return 2;
+      default:
+        return -1;
+    }
+  }
+}
+
 class Telefone {
   final String numero;
   final String legenda;

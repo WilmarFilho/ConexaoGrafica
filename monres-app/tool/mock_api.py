@@ -1,5 +1,8 @@
 """Servidor local que imita a Appapi (monres.us/appapi) para testar o app antes do deploy.
 
+Pré-inscrição: reservar/cancelar ficam só na memória. MOCK_SEM_ROTA_NOVA=1 faz minhas_inscricoes
+responder 404, para ver o app caindo na rota antiga (meus_cursos).
+
 Le os dados publicos de https://monres.us/api e devolve no formato da Appapi.
 Login de teste (so existe aqui): teste@monres.local / 123456.
 
@@ -7,6 +10,7 @@ Uso:  python -I tool/mock_api.py   (porta 8787; no emulador Android o endereco e
 """
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -128,9 +132,73 @@ def cursos(lista=None):
     return out
 
 
+STATUS = {
+    "pre_inscricao": ("Pré-inscrição realizada", "Recebemos seu pedido. Nossa equipe entrará em contato para confirmar a vaga."),
+    "aguardando_pagamento": ("Aguardando pagamento", "Sua vaga está reservada. Combine o pagamento com a equipe para confirmar a inscrição."),
+    "confirmada": ("Inscrição confirmada", "Sua vaga está garantida. Nos vemos no curso!"),
+    "concluida": ("Curso concluído", "Você participou deste curso."),
+    "cancelada": ("Cancelada", "Esta pré-inscrição foi cancelada."),
+}
+RESERVAS = {}  # course_id -> (status, quando); some ao reiniciar o mock
+
+
+def encerrado(c):
+    fim = c.get("data_termino") or c.get("data_inicio") or ""
+    return bool(fim) and fim[:10] < time.strftime("%Y-%m-%d")
+
+
+def inscricoes():
+    """Uma matrícula futura, uma concluída e as pré-inscrições feitas nesta execução.
+    MOCK_STATUS=aguardando_pagamento (variável de ambiente) muda o status das reservas, para ver a tela."""
+    todos = cursos()
+    futuros = [c for c in todos if not encerrado(c) and c["data_inicio"]]
+    passados = [c for c in todos if encerrado(c)]
+    itens = {}
+    if futuros:
+        itens[futuros[-1]["id"]] = ("confirmada", "2026-11-20T10:00:00")
+    if passados:
+        itens[passados[0]["id"]] = ("confirmada", "2026-03-02T10:00:00")
+    for cid, (st, quando) in RESERVAS.items():
+        itens.setdefault(cid, (st, quando))
+    out = []
+    por_id = {c["id"]: c for c in todos}
+    for cid, (st, quando) in itens.items():
+        c = por_id.get(cid)
+        if not c:
+            continue
+        fim = encerrado(c)
+        if st == "confirmada" and fim:
+            st = "concluida"
+        out.append({"curso": c, "status": st, "status_texto": STATUS[st][0], "descricao": STATUS[st][1], "data": quando,
+                    "pode_cancelar": (not fim) and st in ("pre_inscricao", "aguardando_pagamento")})
+    out.sort(key=lambda i: (i["status"] in ("concluida", "cancelada"), i["curso"]["data_inicio"]))
+    return out
+
+
+def ics(cid):
+    c = next((x for x in cursos() if x["id"] == cid), None)
+    if not c or not c["data_inicio"]:
+        return None
+    ini = c["data_inicio"][:10].replace("-", "")
+    fim = time.strftime("%Y%m%d", time.localtime(time.mktime(time.strptime((c["data_termino"] or c["data_inicio"])[:10], "%Y-%m-%d")) + 86400 + 3600))
+    esc = lambda t: t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")  # noqa: E731
+    linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Monres//Cursos//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+              f"UID:curso-{cid}@monres.us", "DTSTAMP:" + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()),
+              f"DTSTART;VALUE=DATE:{ini}", f"DTEND;VALUE=DATE:{fim}", "SUMMARY:" + esc(c["titulo"]),
+              "LOCATION:" + esc(c["local"]), "DESCRIPTION:" + esc(c["data_texto"]), "END:VEVENT", "END:VCALENDAR"]
+    return "\r\n".join(linhas) + "\r\n"
+
+
 USUARIO = {"id": 1, "nome": "Teste", "sobrenome": "Monres", "email": "teste@monres.local", "especialidade": "ORTOPEDIA E TRAUMATOLOGIA",
            "cidade": "Goiânia", "estado": "GO", "celular": "62 999999999", "foto": ""}
 TOKEN = "token-de-teste"
+# Para as capturas da loja: MOCK_NOME="Nome Sobrenome" e MOCK_EMAIL trocam o que o app mostra
+# (o login continua sendo teste@monres.local).
+LOGIN = USUARIO["email"]
+if os.environ.get("MOCK_NOME"):
+    USUARIO["nome"], _, USUARIO["sobrenome"] = os.environ["MOCK_NOME"].partition(" ")
+if os.environ.get("MOCK_EMAIL"):
+    USUARIO["email"] = os.environ["MOCK_EMAIL"]
 
 
 class H(BaseHTTPRequestHandler):
@@ -158,6 +226,23 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, inicio())
             if p == "/appapi/cursos":
                 return self._send(200, cursos())
+            if p.startswith("/appapi/agenda/"):
+                corpo = ics(int(p.rsplit("/", 1)[1]))
+                if corpo is None:
+                    return self._send(404, {"ok": False, "mensagem": "Curso sem data definida."})
+                dados = corpo.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/calendar; charset=utf-8")
+                self.send_header("Content-Length", str(len(dados)))
+                self.end_headers()
+                self.wfile.write(dados)
+                return None
+            if p == "/appapi/minhas_inscricoes":
+                if os.environ.get("MOCK_SEM_ROTA_NOVA") == "1":
+                    return self._send(404, {"status": False, "error": "Unknown method"})
+                if not self._token_ok():
+                    return self._send(401, {"ok": False, "mensagem": "Sua sessão expirou. Entre de novo."})
+                return self._send(200, inscricoes())
             if p in ("/appapi/meus_cursos", "/appapi/perfil"):
                 if not self._token_ok():
                     return self._send(401, {"ok": False, "mensagem": "Sua sessão expirou. Entre de novo."})
@@ -174,7 +259,7 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         dados = {k: v[0] for k, v in parse_qs(self.rfile.read(n).decode("utf-8")).items()}
         if p == "/appapi/entrar":
-            if dados.get("email") == USUARIO["email"] and dados.get("password") == "123456":
+            if dados.get("email") == LOGIN and dados.get("password") == "123456":
                 return self._send(200, {"ok": True, "token": TOKEN, "usuario": USUARIO})
             return self._send(401, {"ok": False, "mensagem": "E-mail ou senha incorretos."})
         if p == "/appapi/cadastro":
@@ -184,6 +269,27 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "mensagem": "Cadastro feito. Bem-vindo!", "token": TOKEN, "usuario": u})
         if p == "/appapi/senha":
             return self._send(200, {"ok": True, "mensagem": "Se houver uma conta com este e-mail, você receberá uma nova senha em instantes."})
+        if p in ("/appapi/reservar", "/appapi/cancelar_reserva"):
+            if not self._token_ok():
+                return self._send(401, {"ok": False, "mensagem": "Faça login para continuar."})
+            cid = int(dados.get("course_id") or 0)
+            curso = next((c for c in cursos() if c["id"] == cid), None)
+            if not curso:
+                return self._send(400, {"ok": False, "mensagem": "Curso não encontrado."})
+            if p.endswith("cancelar_reserva"):
+                if cid not in RESERVAS:
+                    return self._send(400, {"ok": False, "mensagem": "Pré-inscrição não encontrada."})
+                RESERVAS[cid] = ("cancelada", time.strftime("%Y-%m-%dT%H:%M:%S"))
+                return self._send(200, {"ok": True, "mensagem": "Pré-inscrição cancelada."})
+            if encerrado(curso):
+                return self._send(409, {"ok": False, "mensagem": "Esta turma já foi encerrada."})
+            if any(i["curso"]["id"] == cid and i["status"] in ("confirmada", "concluida") for i in inscricoes()):
+                return self._send(409, {"ok": False, "mensagem": "Você já está inscrito neste curso."})
+            print("reserva:", {k: dados.get(k, "") for k in ("course_id", "crm", "mensagem")}, file=sys.stderr)
+            RESERVAS[cid] = (os.environ.get("MOCK_STATUS") or "pre_inscricao", time.strftime("%Y-%m-%dT%H:%M:%S"))
+            item = next(i for i in inscricoes() if i["curso"]["id"] == cid)
+            return self._send(200, {"ok": True, "inscricao": item,
+                                    "mensagem": "Pré-inscrição registrada. Nossa equipe entrará em contato para confirmar sua vaga."})
         if p == "/appapi/excluir_conta":
             if not self._token_ok():
                 return self._send(401, {"ok": False, "mensagem": "Faça login para continuar."})

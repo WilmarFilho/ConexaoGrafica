@@ -13,6 +13,7 @@ class ApiErro implements Exception {
   final int status;
   const ApiErro(this.mensagem, [this.status = 0]);
   bool get sessaoExpirada => status == 401;
+  bool get rotaInexistente => status == 404;
   @override
   String toString() => mensagem;
 }
@@ -103,6 +104,26 @@ class Api {
   Future<List<Curso>> meusCursos(String token) async {
     final l = await _get('meus_cursos', token);
     return (l as List).map((e) => Curso.fromJson(Map<String, dynamic>.from(e))).toList();
+  }
+
+  /// Pré-inscrições e matrículas do aluno, cada uma com o status.
+  Future<List<Inscricao>> minhasInscricoes(String token) async {
+    final l = await _get('minhas_inscricoes', token);
+    return (l as List).map((e) => Inscricao.fromJson(Map<String, dynamic>.from(e))).toList();
+  }
+
+  /// Pré-inscrição num curso. Devolve a mensagem do servidor e a inscrição criada.
+  Future<(String, Inscricao)> reservar(String token, int cursoId, {String crm = '', String mensagem = ''}) async {
+    final j = await _post('reservar', {'course_id': '$cursoId', 'crm': crm.trim(), 'mensagem': mensagem.trim()}, token);
+    return (
+      j['mensagem']?.toString() ?? 'Pré-inscrição registrada.',
+      Inscricao.fromJson(Map<String, dynamic>.from(j['inscricao'])),
+    );
+  }
+
+  Future<String> cancelarReserva(String token, int cursoId) async {
+    final j = await _post('cancelar_reserva', {'course_id': '$cursoId'}, token);
+    return j['mensagem']?.toString() ?? 'Pré-inscrição cancelada.';
   }
 
   Future<Usuario> perfil(String token) async {
