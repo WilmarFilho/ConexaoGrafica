@@ -144,6 +144,75 @@ add_filter('woocommerce_email_styles', function (string $css): string {
 // "Boas-vindas ao Conexão Editora" da tradução: a editora é feminina
 add_filter('woocommerce_email_heading_customer_new_account', fn () => 'Boas-vindas à Conexão Editora');
 
+// ---------------------------------------------------------------- pedido só de e-book concluído
+
+/*
+ * O e-mail "pedido concluído" do WooCommerce fala em entrega ("está a caminho").
+ * Quando nada do pedido vai pelo correio, assunto, título e primeira frase passam
+ * a dizer que o e-book está liberado na biblioteca. Pedido com livro impresso
+ * (ou impresso + e-book) continua com o texto do WooCommerce.
+ */
+function conexao_email_pedido_so_digital($pedido): bool
+{
+    if (! $pedido instanceof WC_Order || ! $pedido->get_items()) {
+        return false;
+    }
+
+    foreach ($pedido->get_items() as $item) {
+        $produto = $item->get_product();
+
+        if (! $produto || $produto->needs_shipping()) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function conexao_email_varios_ebooks(WC_Order $pedido): bool
+{
+    return $pedido->get_item_count() > 1;
+}
+
+add_filter('woocommerce_email_subject_customer_completed_order', function ($assunto, $pedido) {
+    if (! conexao_email_pedido_so_digital($pedido)) {
+        return $assunto;
+    }
+
+    return conexao_email_varios_ebooks($pedido)
+        ? 'Seus e-books da Conexão Editora estão liberados'
+        : 'Seu e-book da Conexão Editora está liberado';
+}, 20, 2);
+
+// a frase de abertura vem da tradução do WooCommerce: troca só enquanto este e-mail é montado
+function conexao_email_frase_ebook_liberado($traducao, $original, $dominio)
+{
+    if ($dominio !== 'woocommerce' || $original !== 'We have finished processing your order.') {
+        return $traducao;
+    }
+
+    return ! empty($GLOBALS['conexao_email_varios_ebooks'])
+        ? 'O pagamento foi confirmado e os seus e-books já estão na sua biblioteca. É só entrar no site ou no app Conexão Editora para ler.'
+        : 'O pagamento foi confirmado e o seu e-book já está na sua biblioteca. É só entrar no site ou no app Conexão Editora para ler.';
+}
+
+add_filter('woocommerce_email_heading_customer_completed_order', function ($titulo, $pedido) {
+    remove_filter('gettext', 'conexao_email_frase_ebook_liberado', 10);
+
+    if (! conexao_email_pedido_so_digital($pedido)) {
+        return $titulo;
+    }
+
+    $GLOBALS['conexao_email_varios_ebooks'] = conexao_email_varios_ebooks($pedido);
+    add_filter('gettext', 'conexao_email_frase_ebook_liberado', 10, 3);
+
+    return $GLOBALS['conexao_email_varios_ebooks'] ? 'Seus e-books estão liberados!' : 'Seu e-book está liberado!';
+}, 20, 2);
+
+add_action('woocommerce_email_footer', function (): void {
+    remove_filter('gettext', 'conexao_email_frase_ebook_liberado', 10);
+}, 99);
+
 // fim do e-mail do cliente: atalhos para a biblioteca e os pedidos
 add_action('woocommerce_email_footer', function ($email): void {
     if (! $email || ! method_exists($email, 'is_customer_email') || ! $email->is_customer_email()) {
