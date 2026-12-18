@@ -301,7 +301,13 @@ function conexao_biblioteca_tela(int $produto_id, array $livro): void
     <header class="leitor__barra">
         <a class="leitor__voltar" href="<?php echo esc_url($biblioteca); ?>">&larr; Minha biblioteca</a>
         <h1 class="leitor__titulo"><?php echo esc_html($titulo); ?></h1>
-        <button class="leitor__tela-cheia" type="button" data-tela-cheia>Tela cheia</button>
+        <div class="leitor__acoes">
+            <?php // só onde a identificação é desenhada por cima da tela; no modo livro ela está gravada no PDF ?>
+            <?php if (! $modo_livro) : ?>
+                <button class="leitor__tela-cheia leitor__marca-botao" type="button" data-marca-botao aria-pressed="false" title="Deixa a identificação da sua cópia mais clara para ler">Marca suave</button>
+            <?php endif; ?>
+            <button class="leitor__tela-cheia" type="button" data-tela-cheia>Tela cheia</button>
+        </div>
     </header>
 
     <?php if ($modo_livro) : ?>

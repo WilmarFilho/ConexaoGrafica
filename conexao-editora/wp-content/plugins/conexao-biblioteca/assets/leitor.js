@@ -17,6 +17,38 @@
         }
     }
 
+    // "Marca suave": a pessoa escolhe a identificação mais clara; a escolha fica no aparelho
+    var botaoMarca = document.querySelector('[data-marca-botao]');
+
+    if (marca && botaoMarca) {
+        var suave = false;
+
+        try {
+            suave = window.localStorage.getItem('conexao-leitor-marca') === 'suave';
+        } catch (erro) {
+            // sem armazenamento (aba anônima): vale só nesta leitura
+        }
+
+        var aplicaMarca = function () {
+            document.body.classList.toggle('leitor--marca-suave', suave);
+            botaoMarca.setAttribute('aria-pressed', suave ? 'true' : 'false');
+        };
+
+        aplicaMarca();
+
+        botaoMarca.addEventListener('click', function () {
+            suave = !suave;
+
+            try {
+                window.localStorage.setItem('conexao-leitor-marca', suave ? 'suave' : 'normal');
+            } catch (erro) {
+                // segue sem guardar
+            }
+
+            aplicaMarca();
+        });
+    }
+
     var botao = document.querySelector('[data-tela-cheia]');
     var palco = document.querySelector('.leitor__palco');
 

@@ -58,9 +58,15 @@ body.leitor {
   cursor: pointer;
 }
 
-.leitor__tela-cheia:hover {
+.leitor__tela-cheia:hover,
+.leitor__marca-botao[aria-pressed="true"] {
   background: #fff;
   color: #0B4F73;
+}
+
+.leitor__acoes {
+  display: flex;
+  gap: 8px;
 }
 
 .leitor__palco {
@@ -99,14 +105,30 @@ body.leitor {
   white-space: nowrap;
 }
 
+/* botão "Marca suave": a identificação continua na tela, mais clara e com metade das linhas */
+.leitor--marca-suave .leitor__marca {
+  color: rgba(120, 130, 140, .08);
+}
+
+.leitor--marca-suave .leitor__marca span:nth-child(even) {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .leitor__barra {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
     padding: 9px 14px;
   }
 
   .leitor__tela-cheia {
     display: none;
+  }
+
+  .leitor__marca-botao {
+    display: block;
+    padding: 6px 11px;
+    font-size: 12.5px;
   }
 
   .leitor__titulo {
