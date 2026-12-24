@@ -13399,3 +13399,293 @@ a.trio__cartao:hover {
     gap: 16px;
   }
 }
+
+/* quem somos e nossa missão: medidas do layout em 1920px (conteúdo de 1600px) */
+.pagina--inst {
+  padding-bottom: 0;
+}
+
+/* o banner passa um pouco do conteúdo, com o texto alinhado à coluna */
+.pagina--inst .faixa-hero {
+  --avanco: clamp(12px, 3.8vw, 73px);
+  min-height: clamp(280px, 22.4vw, 430px);
+  margin-inline: calc(var(--avanco) * -1);
+  margin-bottom: clamp(44px, 4.9vw, 94px);
+  padding-left: var(--avanco);
+  padding-right: clamp(32px, 5vw, 96px);
+}
+
+.pagina--inst .faixa-hero h1 {
+  margin-bottom: clamp(18px, 1.7vw, 32px);
+  font-size: clamp(24px, 2vw, 38px);
+}
+
+.pagina--inst .faixa-hero h1 strong {
+  font-weight: 600;
+}
+
+.pagina--inst .faixa-hero p {
+  max-width: 625px;
+}
+
+.pagina--inst .faixa-hero__arte {
+  width: min(660px, 36vw);
+}
+
+.inst-pergunta {
+  padding-bottom: clamp(44px, 4.4vw, 84px);
+}
+
+.inst-pergunta h2 {
+  text-wrap: wrap;
+  font-size: clamp(21px, 1.65vw, 31px);
+  font-weight: 700;
+  line-height: 1.4;
+  color: #0088C1;
+}
+
+.inst-pergunta h2 span {
+  display: block;
+  font-size: .78em;
+  font-weight: 600;
+  line-height: 1.75;
+  color: #424E5B;
+}
+
+.inst-pergunta p,
+.inst-texto p,
+.inst-faixa__cartao p,
+.inst-leitura p {
+  font-size: clamp(15px, .99vw, 19px);
+  line-height: 1.65;
+  color: var(--tinta-media);
+}
+
+.inst-pergunta p {
+  margin-top: clamp(24px, 2.4vw, 46px);
+}
+
+.inst-faixa {
+  padding-block: clamp(40px, 3.8vw, 72px);
+  background: var(--azul-nav);
+}
+
+.inst-olho,
+.inst-leitura .inst-olho {
+  margin-bottom: 8px;
+  font-size: clamp(12px, .78vw, 15px);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--azul-escuro);
+}
+
+.inst-titulo {
+  font-size: clamp(21px, 1.6vw, 30px);
+  font-weight: 700;
+  line-height: 1.35;
+  /* um tom abaixo do layout: o azul dele não tem contraste sobre a faixa clara */
+  color: #007AB0;
+}
+
+.inst-faixa__grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 1.4vw, 27px);
+  margin: clamp(22px, 2vw, 38px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inst-faixa__cartao {
+  padding: clamp(24px, 2vw, 38px) clamp(24px, 1.7vw, 32px);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.inst-faixa__numero {
+  display: block;
+  margin-bottom: clamp(10px, 1vw, 19px);
+  font-size: clamp(17px, 1.15vw, 22px);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--azul);
+}
+
+.inst-faixa__cartao h3,
+.inst-leitura__item h3 {
+  margin-bottom: clamp(8px, .8vw, 15px);
+  font-size: clamp(17px, 1.25vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--azul-escuro);
+}
+
+.inst-leitura {
+  display: grid;
+  grid-template-columns: minmax(0, 36.5fr) minmax(0, 56.2fr);
+  gap: 7.3%;
+  padding-block: clamp(48px, 4.8vw, 92px);
+}
+
+.inst-leitura__abre p:last-child {
+  margin-top: clamp(12px, 1vw, 19px);
+}
+
+.inst-leitura__item + .inst-leitura__item {
+  margin-top: clamp(22px, 1.6vw, 31px);
+  padding-top: clamp(22px, 1.6vw, 31px);
+  border-top: 1px solid #D5E3EA;
+}
+
+.inst-convite {
+  padding-block: clamp(36px, 3.6vw, 70px);
+  background: #ECF7FC;
+}
+
+.inst-convite__grade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.inst-convite__frase {
+  max-width: 1240px;
+  font-size: clamp(18px, 1.4vw, 27px);
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--azul-escuro);
+}
+
+.inst-convite__nota {
+  margin-top: 8px;
+  font-size: clamp(15px, .99vw, 19px);
+  line-height: 1.6;
+  color: var(--tinta-media);
+}
+
+.inst-convite .btn,
+.inst-botao {
+  flex: none;
+  padding: clamp(16px, 1.1vw, 21px) clamp(26px, 1.6vw, 30px);
+  font-size: clamp(14px, .9vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.inst-faixa__grade--quatro {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* quem somos */
+.pagina--quem .faixa-hero__olho {
+  margin-bottom: clamp(12px, 1vw, 20px);
+  font-size: clamp(12px, .78vw, 15px);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.pagina--quem .faixa-hero h1 {
+  margin-bottom: 0;
+  font-size: clamp(27px, 2.65vw, 51px);
+  line-height: 1.2;
+  max-width: 17.6em;
+  text-wrap: wrap;
+}
+
+.pagina--quem .faixa-hero__arte {
+  width: min(500px, 28vw);
+}
+
+.pagina--quem .faixa-hero {
+  margin-bottom: clamp(40px, 4.4vw, 84px);
+  padding-right: clamp(24px, 4vw, 76px);
+}
+
+.inst-texto {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 46.4fr));
+  gap: 5.8%;
+}
+
+.inst-texto p {
+  margin-bottom: 0;
+}
+
+.inst-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(12px, 1.2vw, 23px);
+  margin-top: clamp(24px, 2vw, 38px);
+}
+
+.pagina--quem .inst-botoes {
+  padding-bottom: clamp(44px, 4.3vw, 82px);
+}
+
+.inst-botao--vazado {
+  border: 1px solid var(--azul);
+  background: #fff;
+  color: var(--azul-escuro);
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .inst-faixa__grade--quatro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .pagina--inst .faixa-hero {
+    margin-inline: calc(var(--respiro) * -1);
+    margin-bottom: 40px;
+    padding: 34px var(--respiro) 40px;
+  }
+
+  .pagina--inst .faixa-hero__arte {
+    width: min(350px, 100%);
+  }
+
+  .pagina--inst .faixa-hero h1 {
+    font-size: 23px;
+    text-wrap: wrap;
+  }
+
+  .pagina--quem .faixa-hero h1 {
+    font-size: 27px;
+  }
+
+  .pagina--quem .faixa-hero__arte {
+    width: min(330px, 100%);
+  }
+
+  .inst-texto {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .inst-botoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .inst-faixa__grade,
+  .inst-leitura {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inst-leitura {
+    gap: 36px;
+  }
+
+  .inst-convite__grade {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 26px;
+  }
+}

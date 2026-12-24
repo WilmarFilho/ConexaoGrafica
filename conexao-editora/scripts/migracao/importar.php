@@ -154,7 +154,8 @@ foreach ($pacote['produtos'] as $p) {
     }
 
     if ($aplicar && $mapa[$p['id']]['registro']) {
-        update_post_meta($mapa[$p['id']]['registro'], '_pubcon_id', $p['id']);
+        // o catálogo do site novo já foi conferido: só preenche o que estiver vazio
+        add_post_meta($mapa[$p['id']]['registro'], '_pubcon_id', $p['id'], true);
     }
 
     if ($p['flipbook'] === '') {
@@ -163,7 +164,9 @@ foreach ($pacote['produtos'] as $p) {
 
     $flipbooks++;
 
-    if ($aplicar) {
+    // não troca a pasta de leitura escolhida no site novo: a do código antigo
+    // pode estar incompleta (ex.: 1897, sem a página de abertura)
+    if ($aplicar && ! get_post_meta($mapa[$p['id']]['produto'], CONEXAO_LIVRO_FLIPBOOK, true)) {
         update_post_meta($mapa[$p['id']]['produto'], CONEXAO_LIVRO_FLIPBOOK, $p['flipbook']);
     }
 }
@@ -187,7 +190,7 @@ foreach ((array) $pacote['combos'] as $origem => $incluidos) {
     $combos++;
     WP_CLI::log(sprintf('coleção #%d → produto %d libera %d de %d livros', $origem, $mapa[(int) $origem]['produto'], count($destinos), count($incluidos)));
 
-    if ($aplicar && $destinos) {
+    if ($aplicar && $destinos && ! get_post_meta($mapa[(int) $origem]['produto'], CONEXAO_LIVRO_COMBO, true)) {
         update_post_meta($mapa[(int) $origem]['produto'], CONEXAO_LIVRO_COMBO, $destinos);
     }
 }
@@ -216,8 +219,9 @@ foreach ($pacote['usuarios'] as $u) {
         $usuarios[$u['id']] = $ja;
         $existentes++;
 
-        if ($aplicar) {
-            update_user_meta($ja, '_pubcon_usuario', (string) $u['id']);
+        // duas contas da Pubcon com o mesmo e-mail viram uma só aqui: guarda os dois códigos
+        if ($aplicar && ! in_array((string) $u['id'], get_user_meta($ja, '_pubcon_usuario', false), true)) {
+            add_user_meta($ja, '_pubcon_usuario', (string) $u['id']);
         }
 
         continue;
@@ -278,6 +282,9 @@ $estados_validos = array_map(static fn ($e) => substr($e, 3), array_keys(wc_get_
 $novos = 0;
 $repetidos = 0;
 $atualizados = 0;
+$mantidos = 0;
+$com_dono = 0;
+$religados = 0;
 $itens_sem_produto = 0;
 $por_estado = [];
 
@@ -291,7 +298,47 @@ foreach ($pacote['pedidos'] as $p) {
         $existente = wc_get_order((int) $ja[0]);
         $estado_origem = in_array($p['estado'], $estados_validos, true) ? $p['estado'] : 'on-hold';
 
-        if ($existente && $existente->get_status() !== $estado_origem) {
+        // pedido que veio como visitante e cuja conta foi criada depois: sem
+        // dono, o e-book não aparece na biblioteca do cliente
+        $dono = (int) ($usuarios[$p['cliente']] ?? 0);
+
+        if ($existente && ! $existente->get_customer_id() && $dono !== 0) {
+            $com_dono++;
+            WP_CLI::log(sprintf('   pedido #%d (Pubcon %d) estava sem conta: passa a ter dono', $existente->get_id(), $p['id']));
+
+            if ($aplicar) {
+                $existente->set_customer_id($dono);
+                $existente->save();
+            }
+        }
+
+        // item preso ao cadastro antigo de um livro que foi unificado em outro
+        foreach ($existente ? $existente->get_items() : [] as $linha) {
+            $unificado = (int) get_post_meta($linha->get_product_id(), '_conexao_unificado_em', true);
+            $destino = $mapa[(int) $linha->get_meta('_pubcon_produto')] ?? null;
+
+            if (! $unificado || ! $destino || $destino['produto'] !== $unificado) {
+                continue;
+            }
+
+            $religados++;
+
+            if ($aplicar) {
+                $linha->set_product_id($destino['produto']);
+                $linha->set_variation_id($destino['variacao']);
+                $linha->save();
+            }
+        }
+
+        // nunca volta etapa: o que a loja nova já concluiu ou confirmou fica
+        $aqui = $existente ? $existente->get_status() : '';
+        $regride = ($aqui === 'completed' && in_array($estado_origem, ['processing', 'on-hold', 'pending', 'failed'], true))
+            || ($aqui === 'processing' && in_array($estado_origem, ['on-hold', 'pending', 'failed'], true));
+
+        if ($regride) {
+            $mantidos++;
+            WP_CLI::log(sprintf('   pedido #%d (Pubcon %d) fica como %s; na Pubcon está %s', $existente->get_id(), $p['id'], $aqui, $estado_origem));
+        } elseif ($existente && $aqui !== $estado_origem) {
             $atualizados++;
 
             if ($aplicar) {
@@ -415,11 +462,14 @@ foreach ($pacote['pedidos'] as $p) {
 }
 
 WP_CLI::log(sprintf(
-    'pedidos: %d no pacote, %d novos, %d já importados (%d com estado atualizado) | itens sem produto no site novo: %d',
+    'pedidos: %d no pacote, %d novos, %d já importados (%d com estado atualizado, %d mantidos na etapa daqui, %d ganharam dono, %d itens religados) | itens sem produto no site novo: %d',
     count($pacote['pedidos']),
     $novos,
     $repetidos,
     $atualizados,
+    $mantidos,
+    $com_dono,
+    $religados,
     $itens_sem_produto
 ));
 

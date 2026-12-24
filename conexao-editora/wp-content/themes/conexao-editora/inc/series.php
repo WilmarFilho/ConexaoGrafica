@@ -1,8 +1,9 @@
 <?php
 /**
  * Séries: quais são e quais livros entram em cada uma. Valem na página
- * "Coleções e séries" e no filtro "Séries" do catálogo. Vale a coleção marcada no produto ou o começo do título, para um
- * volume novo entrar sozinho.
+ * "Coleções e séries" e no filtro "Séries" do catálogo. Vale o começo do título
+ * ('titulo') ou a coleção marcada no produto ('colecoes'), para um volume novo
+ * entrar sozinho. 'links' são as coleções que, em link antigo, abrem a série.
  */
 
 if (! defined('ABSPATH')) {
@@ -18,13 +19,15 @@ function conexao_series(): array
         'oftalmologia-cbo' => [
             'nome' => 'Oftalmologia CBO 2023',
             'texto' => 'Obras do Conselho Brasileiro de Oftalmologia dedicadas à formação, atualização e prática profissional em oftalmologia.',
-            'colecoes' => ['cbo'],
+            'titulo' => 'Série CBO', // só os 15 volumes; os avulsos do CBO e a caixa ficam fora
+            'links' => ['cbo'],
             'capa' => 'Série Oftalmologia CBO',
         ],
         'atualidades-sbus' => [
             'nome' => 'Atualidades SBUS',
             'texto' => 'Publicações da Sociedade Brasileira de Ultrassonografia que abordam avanços, técnicas e aplicações do diagnóstico por imagem.',
-            'colecoes' => ['sbus', 'serie-atualidades'],
+            'titulo' => 'Atualidades em Ultrassonografia', // os demais livros da SBUS ficam fora
+            'links' => ['sbus', 'serie-atualidades'],
             'capa' => 'Atualidades em Ultrassonografia',
         ],
         'municipios-goianos' => [
@@ -97,15 +100,24 @@ function conexao_serie_ids(string $slug): array
     ]));
 }
 
-/** Livro que empresta a capa ao cartão: o indicado em 'capa' ou o primeiro com imagem. */
+/** Livro que empresta a capa ao cartão: o indicado em 'capa' (mesmo fora da série) ou o primeiro com imagem. */
 function conexao_serie_capa(string $slug): int
 {
     $ids = array_filter(conexao_serie_ids($slug), 'has_post_thumbnail');
     $comeco = conexao_series()[$slug]['capa'] ?? '';
 
-    foreach ($comeco !== '' ? $ids : [] as $id) {
-        if (str_starts_with(get_post_field('post_title', $id), $comeco)) {
-            return $id;
+    if ($comeco !== '') {
+        global $wpdb;
+
+        $indicados = $wpdb->get_col($wpdb->prepare(
+            "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish' AND post_title LIKE %s ORDER BY post_title",
+            $wpdb->esc_like($comeco).'%'
+        ));
+
+        foreach ($indicados as $id) {
+            if (has_post_thumbnail((int) $id)) {
+                return (int) $id;
+            }
         }
     }
 
@@ -123,7 +135,7 @@ function conexao_series_marcadas(): array
 
     return array_keys(array_filter(
         conexao_series(),
-        static fn ($serie, $slug) => in_array($slug, $escolhidas, true) || array_intersect($serie['colecoes'] ?? [], $colecoes),
+        static fn ($serie, $slug) => in_array($slug, $escolhidas, true) || array_intersect($serie['links'] ?? $serie['colecoes'] ?? [], $colecoes),
         ARRAY_FILTER_USE_BOTH
     ));
 }

@@ -96,6 +96,14 @@ function conexao_seo_titulo(): string
         return 'Direitos autorais e integridade editorial | '.$editora;
     }
 
+    if (is_page('quem-somos')) {
+        return 'Quem somos: livros feitos em Goiás | '.$editora;
+    }
+
+    if (is_page('nossa-missao')) {
+        return 'Nossa missão: transformar conhecimento em livros | '.$editora;
+    }
+
     if (is_page('trabalhe-conosco')) {
         return 'Trabalhe conosco: envie seu currículo | '.$editora;
     }
@@ -161,6 +169,14 @@ function conexao_seo_descricao(): string
 
     if (is_page('direitos-autorais')) {
         return 'Saiba como consultar a licença de um livro ou capítulo da Conexão Editora e como comunicar uma questão relacionada à produção editorial.';
+    }
+
+    if (is_page('quem-somos')) {
+        return 'Conheça a Conexão Editora: livros de saúde, educação, direito e humanidades feitos em Goiás, com autores de diferentes regiões do Brasil.';
+    }
+
+    if (is_page('nossa-missao')) {
+        return 'A Conexão Editora transforma em livros o que as pessoas descobrem na pesquisa, no trabalho e na vida em comunidade. Conheça nossa missão.';
     }
 
     if (is_page('trabalhe-conosco')) {
