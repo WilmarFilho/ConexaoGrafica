@@ -5991,8 +5991,10 @@ textarea.campo__entrada {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 22px;
-    padding-bottom: 34px;
+    gap: 18px 26px;
+    max-width: 236px; /* três por linha */
+    margin-inline: auto;
+    padding-bottom: 24px;
     font-size: 13.5px;
     font-weight: 700;
   }
@@ -6001,7 +6003,37 @@ textarea.campo__entrada {
     color: #fff;
   }
 
+  /* o que a barra do topo tem no computador */
+  .menu-mobile__pedido {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding-block: 6px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .menu-mobile__pedido img {
+    width: 13px;
+    height: auto;
+  }
+
+  .menu-mobile__extra .selos-app {
+    justify-content: center;
+    margin-top: 26px;
+    padding-bottom: 24px;
+  }
+
+  .menu-mobile__extra .selos-app img {
+    width: 140px;
+    height: auto;
+  }
+
   .menu-mobile__extra .btn {
+    display: flex;
     max-width: 320px;
     margin-inline: auto;
   }

@@ -98,9 +98,19 @@ if (! defined('ABSPATH')) {
                 <li><a href="<?php echo esc_url(home_url('/central-de-ajuda/')); ?>">Ajuda</a></li>
                 <li><a href="<?php echo esc_url(get_permalink(get_option('page_for_posts')) ?: home_url('/conteudos/')); ?>">Blog</a></li>
                 <li><a href="<?php echo esc_url(home_url('/contato/')); ?>">Contato</a></li>
+                <?php foreach (conexao_atalhos_topo() as $atalho) : ?>
+                    <li><a href="<?php echo esc_url($atalho->url); ?>"><?php echo esc_html($atalho->title); ?></a></li>
+                <?php endforeach; ?>
             </ul>
 
+            <a class="menu-mobile__pedido" href="<?php echo esc_url(home_url('/acompanhe-seu-pedido/')); ?>">
+                <img src="<?php echo esc_url(get_template_directory_uri().'/assets/img/icone-pedido.png'); ?>" alt="" width="16" height="21">
+                Acompanhe seu pedido
+            </a>
+
             <a class="btn btn--azul btn--bloco" href="<?php echo esc_url(class_exists('WooCommerce') ? wc_get_page_permalink('shop') : home_url('/loja/')); ?>">Navegar em categorias</a>
+
+            <?php conexao_selos_app('branco'); ?>
         </div>
     </div>
 </nav>

@@ -81,6 +81,24 @@ function conexao_trilha(?string $atual = null, array $meio = []): void
 }
 
 /**
+ * Links da barra do topo que o menu do celular ainda não tem (lá a barra some).
+ * Vêm do mesmo menu do painel; "A Editora", que já está no menu principal, não repete.
+ *
+ * @return WP_Post[]
+ */
+function conexao_atalhos_topo(): array
+{
+    $locais = get_nav_menu_locations();
+    $itens = static fn (string $local): array => ! empty($locais[$local]) ? (wp_get_nav_menu_items($locais[$local]) ?: []) : [];
+    $ja_estao = array_map(static fn ($item) => untrailingslashit($item->url), $itens('principal'));
+
+    return array_values(array_filter(
+        $itens('topo'),
+        static fn ($item) => ! (int) $item->menu_item_parent && ! in_array(untrailingslashit($item->url), $ja_estao, true)
+    ));
+}
+
+/**
  * Valor do frete no resumo do carrinho. Com uma única opção disponível, mostra
  * só o preço (como no layout); com mais de uma, devolve a lista do WooCommerce
  * para o cliente escolher.
