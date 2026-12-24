@@ -1,7 +1,7 @@
 <?php
 /**
- * Página "Coleções e séries": quais são as séries e quais livros entram em
- * cada uma. Vale a coleção marcada no produto ou o começo do título, para um
+ * Séries: quais são e quais livros entram em cada uma. Valem na página
+ * "Coleções e séries" e no filtro "Séries" do catálogo. Vale a coleção marcada no produto ou o começo do título, para um
  * volume novo entrar sozinho.
  */
 
@@ -16,7 +16,7 @@ function conexao_series(): array
 {
     return apply_filters('conexao_series', [
         'oftalmologia-cbo' => [
-            'nome' => 'Oftalmologia CBO',
+            'nome' => 'Oftalmologia CBO 2023',
             'texto' => 'Obras do Conselho Brasileiro de Oftalmologia dedicadas à formação, atualização e prática profissional em oftalmologia.',
             'colecoes' => ['cbo'],
             'capa' => 'Série Oftalmologia CBO',
@@ -112,10 +112,26 @@ function conexao_serie_capa(string $slug): int
     return (int) (reset($ids) ?: 0);
 }
 
-/** Séries marcadas no filtro, só as que existem. */
+/**
+ * Séries marcadas no filtro, só as que existem. Link antigo do catálogo com a
+ * coleção (?colecao[]=cbo) marca a série que tem aquela coleção.
+ */
 function conexao_series_marcadas(): array
 {
-    return array_values(array_intersect(array_keys(conexao_series()), conexao_filtro_selecionado('serie')));
+    $escolhidas = conexao_filtro_selecionado('serie');
+    $colecoes = conexao_filtro_selecionado('colecao');
+
+    return array_keys(array_filter(
+        conexao_series(),
+        static fn ($serie, $slug) => in_array($slug, $escolhidas, true) || array_intersect($serie['colecoes'] ?? [], $colecoes),
+        ARRAY_FILTER_USE_BOTH
+    ));
+}
+
+/** Catálogo só com os livros de uma série. */
+function conexao_serie_catalogo(string $slug): string
+{
+    return add_query_arg('serie[]', $slug, wc_get_page_permalink('shop')).'#resultados';
 }
 
 /** Ordenações da grade: rótulo e como consultar. */

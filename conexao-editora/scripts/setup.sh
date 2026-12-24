@@ -75,7 +75,6 @@ criar_pagina "Conteúdos" "conteudos"
 criar_pagina "A Editora" "a-editora"
 criar_pagina "Quem somos" "quem-somos"
 criar_pagina "Nossa missão" "nossa-missao"
-criar_pagina "Conselho editorial" "conselho-editorial"
 criar_pagina "Prêmios e selos" "premios-e-selos"
 criar_pagina "Trabalhe conosco" "trabalhe-conosco"
 criar_pagina "Imprensa" "imprensa"
@@ -95,7 +94,6 @@ criar_pagina "Política de privacidade" "politica-de-privacidade"
 criar_pagina "Termos de uso" "termos-de-uso"
 criar_pagina "Política de cookies" "politica-de-cookies"
 criar_pagina "Direitos autorais" "direitos-autorais"
-criar_pagina "Código de conduta" "codigo-de-conduta"
 criar_pagina "Lançamentos" "lancamentos"
 criar_pagina "Mais vendidos" "mais-vendidos"
 criar_pagina "Pré-vendas" "pre-vendas"
@@ -193,7 +191,7 @@ done
 for slug in central-de-ajuda como-comprar aplicativo-de-leitura formas-de-pagamento entrega-e-prazos trocas-e-devolucoes acompanhe-seu-pedido; do
   menu_item_pagina rodape-ajuda "$slug"
 done
-for slug in politica-de-privacidade termos-de-uso politica-de-cookies direitos-autorais codigo-de-conduta; do
+for slug in politica-de-privacidade termos-de-uso politica-de-cookies direitos-autorais; do
   menu_item_pagina rodape-politicas "$slug"
 done
 

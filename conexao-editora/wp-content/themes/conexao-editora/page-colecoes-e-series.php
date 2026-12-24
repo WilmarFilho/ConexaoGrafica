@@ -33,15 +33,15 @@ get_header();
         <p class="series__intro">Da formação médica à preservação da memória regional, explore publicações que aprofundam conhecimentos e contam histórias.</p>
 
         <div class="series-temas__grade">
-            <?php $n = 0; foreach ($series as $slug => $serie) : $n++; $capa = conexao_serie_capa($slug); ?>
+            <?php foreach ($series as $slug => $serie) : $capa = conexao_serie_capa($slug); ?>
                 <article class="serie">
                     <div class="serie__capa"><?php echo $capa ? get_the_post_thumbnail($capa, 'woocommerce_single', ['alt' => '', 'loading' => 'lazy']) : ''; ?></div>
                     <div class="serie__topo">
-                        <span class="serie__numero">Série <?php echo esc_html((string) $n); ?></span>
+                        <span class="serie__selo">Série</span>
                         <h3><?php echo esc_html($serie['nome']); ?></h3>
                     </div>
                     <p class="serie__texto"><?php echo esc_html($serie['texto']); ?></p>
-                    <a class="btn btn--contorno" href="<?php echo esc_url(conexao_series_link(['serie' => [$slug], 'busca' => ''])); ?>">Ver livros da série<span class="tela-leitor"> <?php echo esc_html($serie['nome']); ?></span></a>
+                    <a class="btn btn--contorno" href="<?php echo esc_url(conexao_serie_catalogo($slug)); ?>">Ver livros da série<span class="tela-leitor"> <?php echo esc_html($serie['nome']); ?></span></a>
                 </article>
             <?php endforeach; ?>
         </div>

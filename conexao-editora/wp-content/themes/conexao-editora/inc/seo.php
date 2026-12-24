@@ -148,7 +148,7 @@ function conexao_seo_descricao(): string
     }
 
     if (is_page('colecoes-e-series')) {
-        return 'Conheça as coleções da Conexão Editora: Oftalmologia CBO, Atualidades SBUS, Municípios Goianos e Traços e Histórias de Goiás.';
+        return 'Conheça as coleções da Conexão Editora: Oftalmologia CBO 2023, Atualidades SBUS, Municípios Goianos e Traços e Histórias de Goiás.';
     }
 
     if (is_page('vendas-corporativas')) {

@@ -50,6 +50,11 @@ if (! $rotulo_filtro && ($vitrines_escolhidas = conexao_destaques_selecionados()
     $rotulo_filtro = conexao_destaques_catalogo()[$vitrines_escolhidas[0]];
 }
 
+// a série também: "Resultados para Oftalmologia CBO 2023"
+if (! $rotulo_filtro && ($series_escolhidas = conexao_series_marcadas())) {
+    $rotulo_filtro = conexao_series()[$series_escolhidas[0]]['nome'];
+}
+
 // página própria da categoria (/product-category/...): título, trilha e introdução dela
 $arquivo = conexao_categoria_do_arquivo();
 if ($arquivo && ! $busca && ! conexao_filtro_selecionado('cat')) {
@@ -132,7 +137,7 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
                 <?php $intro = trim(wp_strip_all_tags((string) $arquivo->description)); ?>
                 <p><?php
                     echo esc_html($intro ?: sprintf(
-                        '%s publicados pela Conexão Editora, em impresso e e-book. Use os filtros para refinar por formato, autor ou coleção.',
+                        '%s publicados pela Conexão Editora, em impresso e e-book. Use os filtros para refinar por formato, autor ou série.',
                         conexao_titulo_categoria($arquivo)
                     ));
                 ?></p>
@@ -140,7 +145,7 @@ $arte_banner = get_template_directory().'/assets/img/catalogo-banner.png';
                     <?php printf('%02d %s', $encontrados, $encontrados === 1 ? 'livro' : 'livros'); ?>
                 </p>
             <?php else : ?>
-                <p>Explore nosso catálogo completo e encontre livros por tema, autor, coleção ou palavra-chave.<br>
+                <p>Explore nosso catálogo completo e encontre livros por tema, autor, série ou palavra-chave.<br>
                     Use os filtros para refinar sua busca e descobrir conteúdos que conectam conhecimento e pessoas.</p>
             <?php endif; ?>
         </div>

@@ -13,6 +13,8 @@ $min_atual = isset($_GET['min_price']) ? (float) $_GET['min_price'] : $faixa['mi
 $max_atual = isset($_GET['max_price']) ? (float) $_GET['max_price'] : $faixa['max']; // phpcs:ignore WordPress.Security.NonceVerification
 $estoque_atual = conexao_filtro_selecionado('estoque');
 $destaques_atuais = conexao_destaques_selecionados();
+$series = array_filter(conexao_series(), 'conexao_serie_ids', ARRAY_FILTER_USE_KEY);
+$series_atuais = conexao_series_marcadas();
 $mostrar = 8;
 ?>
 <?php /* no celular a coluna vira uma sanfona; no desktop o resumo fica escondido */ ?>
@@ -80,6 +82,25 @@ $mostrar = 8;
                 <button class="filtros__mais" type="button" data-filtro-mais>Ver todas</button>
             <?php endif; ?>
         </section>
+
+        <?php if ($chave === 'cat' && $series) : /* as mesmas séries da página Coleções e séries */ ?>
+            <section class="filtros__grupo">
+                <h2>Séries</h2>
+
+                <ul class="filtros__lista">
+                    <?php foreach ($series as $slug => $serie) : ?>
+                        <li>
+                            <label class="caixa caixa--quadrada">
+                                <input type="checkbox" name="serie[]" value="<?php echo esc_attr($slug); ?>"
+                                       <?php checked(in_array($slug, $series_atuais, true)); ?>>
+                                <span><?php echo esc_html($serie['nome']); ?></span>
+                                <span class="filtros__conta">(<?php echo esc_html((string) count(conexao_serie_ids($slug))); ?>)</span>
+                            </label>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endif; ?>
     <?php endforeach; ?>
 
     <section class="filtros__grupo">

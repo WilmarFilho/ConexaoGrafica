@@ -13,7 +13,6 @@ function conexao_filtros_taxonomia(): array
 {
     return apply_filters('conexao_filtros_taxonomia', [
         'cat' => ['taxonomia' => 'product_cat', 'titulo' => 'Categorias'],
-        'colecao' => ['taxonomia' => 'colecao', 'titulo' => 'Coleções'],
         'autor' => ['taxonomia' => 'autor', 'titulo' => 'Autores', 'busca' => true],
         'formato' => ['taxonomia' => 'pa_formato', 'titulo' => 'Formato'],
     ]);
@@ -83,7 +82,7 @@ function conexao_destaques_selecionados(): array
     return array_values(array_intersect(conexao_filtro_selecionado('destaque'), array_keys(conexao_destaques_catalogo())));
 }
 
-/** Ordenação em uso: a escolhida ou, na vitrine de mais vendidos, a por vendas. */
+/** Ordenação em uso: a escolhida ou, na vitrine de mais vendidos, a por vendas; na série, por título (volume 1, 2, 3...). */
 function conexao_ordem_atual(): string
 {
     $escolhida = isset($_GET['orderby']) ? sanitize_key(wp_unslash($_GET['orderby'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
@@ -92,12 +91,19 @@ function conexao_ordem_atual(): string
         return $escolhida;
     }
 
-    return conexao_destaques_selecionados() === ['mais-vendidos'] ? 'popularity' : 'date';
+    return conexao_ordem_padrao('date');
 }
 
-add_filter('woocommerce_default_catalog_orderby', function ($ordem) {
-    return conexao_destaques_selecionados() === ['mais-vendidos'] ? 'popularity' : $ordem;
-});
+function conexao_ordem_padrao(string $ordem): string
+{
+    if (conexao_destaques_selecionados() === ['mais-vendidos']) {
+        return 'popularity';
+    }
+
+    return conexao_series_marcadas() ? 'title' : $ordem;
+}
+
+add_filter('woocommerce_default_catalog_orderby', fn ($ordem) => conexao_ordem_padrao((string) $ordem));
 
 /**
  * As páginas do menu (Livros → Pré-vendas, Lançamentos, Mais vendidos, e as
@@ -186,23 +192,23 @@ add_action('pre_get_posts', function (WP_Query $query): void {
         $query->set('tax_query', $tax_query);
     }
 
-    $vitrines = conexao_destaques_selecionados();
-
-    if ($vitrines) {
-        $ids = [];
-
-        foreach ($vitrines as $chave) {
-            $ids = array_merge($ids, conexao_ids_destaque($chave));
+    // vitrines e séries são listas de livros: dentro de cada uma soma, entre as duas cruza
+    foreach ([
+        'conexao_ids_destaque' => conexao_destaques_selecionados(),
+        'conexao_serie_ids' => conexao_series_marcadas(),
+    ] as $livros_de => $escolhidas) {
+        if (! $escolhidas) {
+            continue;
         }
 
-        $ids = array_values(array_unique($ids));
+        $ids = array_values(array_unique(array_merge(...array_map($livros_de, $escolhidas))));
         $ja = array_filter(array_map('intval', (array) $query->get('post__in')));
 
         if ($ja) {
             $ids = array_values(array_intersect($ids, $ja));
         }
 
-        // vitrine vazia: nenhum resultado, em vez de o catálogo inteiro
+        // lista vazia: nenhum resultado, em vez de o catálogo inteiro
         $query->set('post__in', $ids ?: [0]);
     }
 

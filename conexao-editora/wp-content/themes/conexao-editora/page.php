@@ -14,7 +14,7 @@ $pagina_loja = function_exists('is_account_page')
 // páginas de política e termos ganham a formatação de texto longo
 $paginas_legais = [
     'politica-de-privacidade', 'termos-de-uso', 'politica-de-cookies',
-    'direitos-autorais', 'codigo-de-conduta',
+    'direitos-autorais',
 ];
 $pagina_legal = in_array(get_post_field('post_name', get_queried_object_id()), $paginas_legais, true);
 
