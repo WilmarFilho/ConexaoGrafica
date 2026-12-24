@@ -190,7 +190,7 @@ $CLI menu item add-post rodape-catalogo "$LOJA_ID" --title="Categorias" >/dev/nu
 for slug in quem-somos nossa-missao premios-e-selos trabalhe-conosco imprensa; do
   menu_item_pagina rodape-editora "$slug"
 done
-for slug in central-de-ajuda como-comprar formas-de-pagamento entrega-e-prazos trocas-e-devolucoes acompanhe-seu-pedido; do
+for slug in central-de-ajuda como-comprar aplicativo-de-leitura formas-de-pagamento entrega-e-prazos trocas-e-devolucoes acompanhe-seu-pedido; do
   menu_item_pagina rodape-ajuda "$slug"
 done
 for slug in politica-de-privacidade termos-de-uso politica-de-cookies direitos-autorais codigo-de-conduta; do

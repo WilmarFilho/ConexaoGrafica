@@ -13294,3 +13294,108 @@ a.trio__cartao:hover {
 .candidatura .campo__entrada--select:has(option[value=""]:checked) {
   color: var(--tinta-fraca);
 }
+
+/* formas de pagamento: a tabela de prazos vira um cartão por forma no celular */
+.condicoes__tabela {
+  width: 100%;
+  margin-top: clamp(24px, 2.4vw, 44px);
+  border-collapse: collapse;
+  font-size: clamp(14px, .86vw, 16.5px);
+  line-height: 1.45;
+  text-align: left;
+  color: var(--tinta-media);
+}
+
+.condicoes__tabela th,
+.condicoes__tabela td {
+  padding: 22px 24px;
+  vertical-align: top;
+}
+
+.condicoes__tabela thead th:first-child {
+  width: 19%;
+}
+
+.condicoes__tabela thead th {
+  padding-block: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tinta-forte);
+}
+
+.condicoes__tabela tbody tr {
+  background: #fff;
+  border-top: 10px solid #E8EFF2;
+}
+
+.condicoes__tabela tbody th {
+  font-weight: 700;
+  color: var(--azul-escuro);
+}
+
+.condicoes__notas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 34px;
+  margin-top: clamp(28px, 2.6vw, 50px);
+}
+
+.condicoes__notas .guia-nota p {
+  margin-top: 8px;
+}
+
+.guia-duvidas--junta {
+  padding-top: 0;
+}
+
+@media (max-width: 760px) {
+  .condicoes__tabela,
+  .condicoes__tabela tbody,
+  .condicoes__tabela tr,
+  .condicoes__tabela tbody th,
+  .condicoes__tabela td {
+    display: block;
+    width: auto;
+  }
+
+  .condicoes__tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .condicoes__tabela tbody tr {
+    padding: 22px 24px;
+    border: 0;
+  }
+
+  .condicoes__tabela tbody tr+tr {
+    margin-top: 14px;
+  }
+
+  .condicoes__tabela tbody th {
+    width: auto;
+    padding: 0;
+    font-size: 17px;
+  }
+
+  .condicoes__tabela td {
+    padding: 12px 0 0;
+    font-size: 15px;
+  }
+
+  .condicoes__tabela td::before {
+    content: attr(data-coluna);
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--tinta-forte);
+  }
+
+  .condicoes__notas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

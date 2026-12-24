@@ -59,3 +59,66 @@ add_filter('woocommerce_available_payment_gateways', function ($formas) {
 
     return $formas;
 }, 100);
+
+/** Opção de uma forma da Pagar.me (WooCommerce › Pagamentos), ou o padrão se não houver. */
+function conexao_pagarme_opcao(string $forma, string $chave, $padrao = null)
+{
+    $opcoes = get_option('woocommerce_woo-pagarme-payments-'.$forma.'_settings');
+
+    return is_array($opcoes) && ! empty($opcoes[$chave]) ? $opcoes[$chave] : $padrao;
+}
+
+/** Validade do código Pix, por extenso ("1 hora"). Vazio se não estiver definida. */
+function conexao_pix_validade(): string
+{
+    $minutos = intdiv((int) conexao_pagarme_opcao('pix', 'pix_qrcode_expiration_time', 0), 60);
+
+    if ($minutos < 1) {
+        return '';
+    }
+
+    foreach ([1440 => ['dia', 'dias'], 60 => ['hora', 'horas']] as $divisor => [$um, $varios]) {
+        if ($minutos % $divisor === 0) {
+            $n = intdiv($minutos, $divisor);
+
+            return $n.' '.($n === 1 ? $um : $varios);
+        }
+    }
+
+    return $minutos.' '.($minutos === 1 ? 'minuto' : 'minutos');
+}
+
+/** Prazo de vencimento do boleto, por extenso ("5 dias"). Vazio se não estiver definido. */
+function conexao_boleto_prazo(): string
+{
+    $dias = (int) conexao_pagarme_opcao('billet', 'billet_deadline_days', 0);
+
+    return $dias < 1 ? '' : $dias.' '.($dias === 1 ? 'dia' : 'dias');
+}
+
+/** Bandeiras aceitas no cartão, na frase: "Visa, Mastercard, Hipercard e Elo". */
+function conexao_cartao_bandeiras(): string
+{
+    $nomes = [
+        'visa' => 'Visa', 'mastercard' => 'Mastercard', 'elo' => 'Elo', 'hipercard' => 'Hipercard',
+        'amex' => 'American Express', 'diners' => 'Diners', 'discover' => 'Discover', 'aura' => 'Aura',
+        'jcb' => 'JCB',
+    ];
+    $aceitas = array_map('strtolower', array_filter((array) conexao_pagarme_opcao('credit_card', 'cc_flags', []), 'is_string'));
+    $lista = array_values(array_intersect_key($nomes, array_flip($aceitas)));
+    $ultima = array_pop($lista);
+
+    return $lista ? implode(', ', $lista).' e '.$ultima : (string) $ultima;
+}
+
+/**
+ * "Pagar pedido" com um número que não existe: o plugin da Pagar.me consulta o
+ * pedido sem conferir se ele veio, e a página dava erro 500. Vira o 404 da loja.
+ */
+add_action('parse_request', function ($wp) {
+    $pedido = $wp->query_vars['order-pay'] ?? null;
+
+    if ($pedido !== null && function_exists('wc_get_order') && ! wc_get_order(absint($pedido))) {
+        $wp->query_vars = ['error' => '404'];
+    }
+}, 20);

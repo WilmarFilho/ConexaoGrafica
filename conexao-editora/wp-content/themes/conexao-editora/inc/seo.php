@@ -40,6 +40,10 @@ function conexao_seo_titulo(): string
 {
     $editora = 'Conexão Editora';
 
+    if (is_404()) {
+        return 'Página não encontrada | '.$editora;
+    }
+
     if (is_front_page()) {
         return $editora.' | Livros de medicina, história e literatura';
     }
@@ -62,6 +66,10 @@ function conexao_seo_titulo(): string
 
     if (is_page('como-comprar')) {
         return 'Como comprar livros na loja | '.$editora;
+    }
+
+    if (is_page('formas-de-pagamento')) {
+        return 'Formas de pagamento: Pix, boleto e cartão | '.$editora;
     }
 
     if (is_page('entrega-e-prazos')) {
@@ -125,6 +133,10 @@ function conexao_seo_descricao(): string
 
     if (is_page('como-comprar')) {
         return 'Veja como encontrar o livro, escolher o formato e pagar com Pix, boleto ou cartão na loja da Conexão Editora.';
+    }
+
+    if (is_page('formas-de-pagamento')) {
+        return 'Pague com Pix, boleto ou cartão de crédito na loja da Conexão Editora: prazos, parcelamento e quando o pedido é confirmado.';
     }
 
     if (is_page('entrega-e-prazos')) {
