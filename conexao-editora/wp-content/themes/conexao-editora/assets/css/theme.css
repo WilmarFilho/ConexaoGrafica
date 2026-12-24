@@ -785,6 +785,11 @@ button {
   background: var(--papel);
 }
 
+/* começa alinhada com o título e segue até a borda direita da tela */
+.vitrine__faixa {
+  padding-left: var(--margem-conteudo);
+}
+
 .vitrine__trilho {
   display: grid;
   min-width: 0;
@@ -793,7 +798,8 @@ button {
   gap: 26px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  padding-bottom: 8px;
+  /* no fim da lista o último livro para alinhado, sem colar na borda */
+  padding: 0 var(--respiro) 8px 0;
   scrollbar-width: none;
 }
 
@@ -7505,6 +7511,12 @@ textarea.campo__entrada {
   mask-image: linear-gradient(to right, var(--fade-ini) 0, #000 6%, #000 82%, var(--fade-fim) 100%);
 }
 
+/* na vitrine quem corta o último livro é a borda da tela, sem esmaecer */
+.carrossel .vitrine__trilho {
+  -webkit-mask-image: linear-gradient(to right, var(--fade-ini) 0, #000 6%);
+  mask-image: linear-gradient(to right, var(--fade-ini) 0, #000 6%);
+}
+
 .carrossel--rola:not(.carrossel--inicio) [data-arrastavel] {
   --fade-ini: transparent;
 }
@@ -7571,6 +7583,10 @@ textarea.campo__entrada {
   /* na vitrine a seta fica na altura das capas, não do card inteiro */
   .vitrine .carrossel {
     --seta-topo: 36%;
+  }
+
+  .vitrine .carrossel__seta--prox {
+    right: 28px;
   }
 
   /* no destaque o trilho vai de ponta a ponta: as setas acompanham o conteúdo */
