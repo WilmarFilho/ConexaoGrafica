@@ -7511,12 +7511,6 @@ textarea.campo__entrada {
   mask-image: linear-gradient(to right, var(--fade-ini) 0, #000 6%, #000 82%, var(--fade-fim) 100%);
 }
 
-/* na vitrine quem corta o último livro é a borda da tela, sem esmaecer */
-.carrossel .vitrine__trilho {
-  -webkit-mask-image: linear-gradient(to right, var(--fade-ini) 0, #000 6%);
-  mask-image: linear-gradient(to right, var(--fade-ini) 0, #000 6%);
-}
-
 .carrossel--rola:not(.carrossel--inicio) [data-arrastavel] {
   --fade-ini: transparent;
 }
