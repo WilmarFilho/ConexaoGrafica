@@ -3,7 +3,8 @@
  * Séries: quais são e quais livros entram em cada uma. Valem na página
  * "Coleções e séries" e no filtro "Séries" do catálogo. Vale o começo do título
  * ('titulo') ou a coleção marcada no produto ('colecoes'), para um volume novo
- * entrar sozinho. 'links' são as coleções que, em link antigo, abrem a série.
+ * entrar sozinho. 'completa' é o produto que reúne todos os volumes: entra na
+ * série e vem primeiro. 'links' são as coleções que, em link antigo, abrem a série.
  */
 
 if (! defined('ABSPATH')) {
@@ -19,7 +20,8 @@ function conexao_series(): array
         'oftalmologia-cbo' => [
             'nome' => 'Oftalmologia CBO 2023',
             'texto' => 'Obras do Conselho Brasileiro de Oftalmologia dedicadas à formação, atualização e prática profissional em oftalmologia.',
-            'titulo' => 'Série CBO', // só os 15 volumes; os avulsos do CBO e a caixa ficam fora
+            'titulo' => 'Série CBO', // os 15 volumes; os avulsos do CBO ficam fora
+            'completa' => 'Série Oftalmologia CBO',
             'links' => ['cbo'],
             'capa' => 'Série Oftalmologia CBO',
         ],
@@ -76,10 +78,10 @@ function conexao_serie_ids(string $slug): array
         ]);
     }
 
-    if (! empty($serie['titulo'])) {
+    foreach (array_filter([$serie['titulo'] ?? '', $serie['completa'] ?? '']) as $comeco) {
         $ids = array_merge($ids, $wpdb->get_col($wpdb->prepare(
             "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish' AND post_title LIKE %s",
-            $wpdb->esc_like($serie['titulo']).'%'
+            $wpdb->esc_like($comeco).'%'
         )));
     }
 
@@ -99,6 +101,37 @@ function conexao_serie_ids(string $slug): array
         'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'exclude-from-catalog', 'operator' => 'NOT IN']],
     ]));
 }
+
+/**
+ * Coleções completas das séries escolhidas, que abrem a lista em vez de cair
+ * na segunda página pela ordem de título.
+ *
+ * @return int[]
+ */
+function conexao_series_completas(array $slugs): array
+{
+    $completas = [];
+
+    foreach ($slugs as $slug) {
+        $comeco = conexao_series()[$slug]['completa'] ?? '';
+
+        foreach ($comeco !== '' ? conexao_serie_ids($slug) : [] as $id) {
+            if (str_starts_with(get_post_field('post_title', $id), $comeco)) {
+                $completas[] = $id;
+            }
+        }
+    }
+
+    return $completas;
+}
+
+add_filter('posts_orderby', function (string $ordem, WP_Query $query): string {
+    global $wpdb;
+
+    $primeiro = implode(',', array_map('intval', (array) $query->get('conexao_primeiro')));
+
+    return $primeiro ? "({$wpdb->posts}.ID IN ({$primeiro})) DESC".($ordem ? ', '.$ordem : '') : $ordem;
+}, 20, 2);
 
 /** Livro que empresta a capa ao cartão: o indicado em 'capa' (mesmo fora da série) ou o primeiro com imagem. */
 function conexao_serie_capa(string $slug): int
@@ -212,5 +245,6 @@ function conexao_series_consulta(array $estado): WP_Query
         'posts_per_page' => CONEXAO_SERIES_POR_PAGINA,
         'paged' => $estado['pagina'],
         's' => $estado['busca'],
+        'conexao_primeiro' => $estado['ordem'] === 'titulo' ? conexao_series_completas($estado['serie']) : [],
     ] + conexao_series_ordenacoes()[$estado['ordem']][1]);
 }

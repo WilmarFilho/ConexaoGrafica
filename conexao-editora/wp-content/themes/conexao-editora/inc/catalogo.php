@@ -212,6 +212,11 @@ add_action('pre_get_posts', function (WP_Query $query): void {
         $query->set('post__in', $ids ?: [0]);
     }
 
+    // sem ordenação escolhida, a coleção completa da série vem antes dos volumes
+    if (empty($_GET['orderby'])) { // phpcs:ignore WordPress.Security.NonceVerification
+        $query->set('conexao_primeiro', conexao_series_completas(conexao_series_marcadas()));
+    }
+
     $estoque = conexao_filtro_selecionado('estoque');
 
     if ($estoque) {

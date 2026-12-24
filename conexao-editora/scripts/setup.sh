@@ -185,7 +185,7 @@ for slug in lancamentos mais-vendidos pre-vendas colecoes-e-series; do
 done
 $CLI menu item add-custom rodape-catalogo "Autores" "/autores/" >/dev/null
 $CLI menu item add-post rodape-catalogo "$LOJA_ID" --title="Categorias" >/dev/null
-for slug in quem-somos nossa-missao premios-e-selos trabalhe-conosco imprensa; do
+for slug in a-editora quem-somos nossa-missao premios-e-selos trabalhe-conosco imprensa; do
   menu_item_pagina rodape-editora "$slug"
 done
 for slug in central-de-ajuda como-comprar aplicativo-de-leitura formas-de-pagamento entrega-e-prazos trocas-e-devolucoes acompanhe-seu-pedido; do
