@@ -24,6 +24,12 @@ function conexao_email_resposta(): string
     return defined('CONEXAO_EMAIL_RESPOSTA') ? (string) CONEXAO_EMAIL_RESPOSTA : 'comercial@conexaopro.com.br';
 }
 
+/** Destino dos formulários do site: o e-mail de contato que aparece nas páginas. */
+function conexao_email_formularios(): string
+{
+    return get_theme_mod('conexao_email', '') ?: 'contato@conexaoeditora.com.br';
+}
+
 // WooCommerce: o campo "Remetente" das configurações deixa de valer
 add_filter('woocommerce_email_from_address', 'conexao_email_remetente', 99);
 add_filter('woocommerce_email_from_name', fn () => 'Conexão Editora', 99);

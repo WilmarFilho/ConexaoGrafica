@@ -22,6 +22,7 @@ add_action('customize_register', function (WP_Customize_Manager $personalizar): 
         'conexao_whatsapp' => ['WhatsApp (só números, com DDI e DDD)', '5562994128344', static fn ($v) => preg_replace('/\D+/', '', (string) $v), 'text', ''],
         'conexao_telefones' => ['Telefones (separados por /)', '62 99412-8344', $texto, 'text', ''],
         'conexao_email' => ['E-mail de contato', 'contato@conexaoeditora.com.br', 'sanitize_email', 'email', ''],
+        'conexao_email_rh' => ['E-mail que recebe os currículos', '', 'sanitize_email', 'email', 'Aparece na página Trabalhe conosco. Em branco, usa o e-mail de contato.'],
         'conexao_horario' => ['Horário de atendimento', 'Seg. a sex: 8h às 18h', $texto, 'text', ''],
         'conexao_endereco' => ['Endereço', 'Rua 227 A, 20 — Setor Leste Universitário, Goiânia - GO', $texto, 'text', 'É por ele que o mapa encontra a editora.'],
         'conexao_instagram' => ['Instagram (link do perfil)', '', 'esc_url_raw', 'url', ''],

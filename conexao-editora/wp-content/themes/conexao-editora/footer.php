@@ -82,8 +82,21 @@ $email_contato = get_theme_mod('conexao_email', 'contato@conexaoeditora.com.br')
             </nav>
         <?php endforeach; ?>
 
+        <div class="rodape__bloco rodape__bloco--indexacao">
+            <h3>Indexação</h3>
+            <p class="rodape__indexacao">
+                <img src="<?php echo esc_url(get_template_directory_uri().'/assets/img/selos/crossref.png'); ?>" alt="Crossref" width="116" height="39" loading="lazy">
+                <img src="<?php echo esc_url(get_template_directory_uri().'/assets/img/selos/doi.png'); ?>" alt="DOI" width="32" height="32" loading="lazy">
+            </p>
+        </div>
+
+        <div class="rodape__bloco rodape__bloco--app">
+            <h3><a href="<?php echo esc_url(home_url('/aplicativo-de-leitura/')); ?>">App</a></h3>
+            <?php conexao_selos_app(); ?>
+        </div>
+
         <?php /* os blocos internos viram itens da grade no celular, por isso os invólucros */ ?>
-        <div class="rodape__coluna rodape__coluna--dupla">
+        <div class="rodape__coluna rodape__coluna--dupla rodape__coluna--solta">
             <?php if (has_nav_menu('rodape-politicas')) : ?>
                 <div class="rodape__bloco rodape__bloco--politicas">
                     <h3>Políticas</h3>
@@ -101,9 +114,9 @@ $email_contato = get_theme_mod('conexao_email', 'contato@conexaoeditora.com.br')
             <div class="rodape__bloco rodape__bloco--pagamento">
                 <h3 class="rodape__titulo-secundario">Pagamento</h3>
                 <ul class="rodape__pagamento">
-                    <li title="Cartão de crédito"><?php conexao_the_icon('cartao', 26); ?><span class="tela-leitor">Cartão de crédito</span></li>
-                    <li title="Pix"><?php conexao_the_icon('pix', 26); ?><span class="tela-leitor">Pix</span></li>
-                    <li title="Boleto"><?php conexao_the_icon('boleto', 26); ?><span class="tela-leitor">Boleto</span></li>
+                    <li title="Cartão de crédito"><i class="rodape__meio rodape__meio--cartao"></i><span class="tela-leitor">Cartão de crédito</span></li>
+                    <li title="Pix"><i class="rodape__meio rodape__meio--pix"></i><span class="tela-leitor">Pix</span></li>
+                    <li title="Boleto"><i class="rodape__meio rodape__meio--boleto"></i><span class="tela-leitor">Boleto</span></li>
                 </ul>
                 <p class="rodape__seguro"><?php conexao_the_icon('cadeado', 20); ?> Compra segura</p>
             </div>
@@ -149,7 +162,7 @@ $email_contato = get_theme_mod('conexao_email', 'contato@conexaoeditora.com.br')
 
 <div class="flutuantes">
     <a class="flutuante flutuante--whatsapp" href="https://wa.me/<?php echo esc_attr($whatsapp); ?>" aria-label="Falar no WhatsApp">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.6 4 5 5 0 0 0 2.9.6 2.5 2.5 0 0 0 1.6-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>
+        <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M16.5 14.1c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.1-.2 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.6 4 5 5 0 0 0 2.9.6 2.5 2.5 0 0 0 1.6-1.2 2 2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>
     </a>
     <button class="flutuante flutuante--topo" type="button" aria-label="Voltar ao topo"><?php conexao_the_icon('topo', 22); ?></button>
 </div>

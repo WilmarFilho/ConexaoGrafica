@@ -16,6 +16,8 @@ function conexao_assuntos_contato(): array
         'Compra corporativa',
         'Dúvida sobre um pedido',
         'Imprensa',
+        'Uso de conteúdo e direitos autorais',
+        'Questão editorial',
         'Outro assunto',
     ]);
 }
@@ -32,7 +34,7 @@ function conexao_assunto_escolhido(): string
         return '';
     }
 
-    $apelidos = ['evento' => 'Organizar meu evento ou Masterclass', 'publicar' => 'Quero publicar meu livro', 'corporativa' => 'Compra corporativa'];
+    $apelidos = ['evento' => 'Organizar meu evento ou Masterclass', 'publicar' => 'Quero publicar meu livro', 'corporativa' => 'Compra corporativa', 'uso' => 'Uso de conteúdo e direitos autorais', 'questao' => 'Questão editorial'];
 
     if (isset($apelidos[$pedido])) {
         return $apelidos[$pedido];
@@ -53,6 +55,11 @@ add_action('admin_post_conexao_contato', 'conexao_recebe_contato');
 function conexao_recebe_contato(): void
 {
     $volta = wp_get_referer() ?: home_url('/contato/');
+
+    // página longa: volta para o formulário, onde aparece o aviso
+    if (! empty($_POST['ancora'])) { // phpcs:ignore WordPress.Security.NonceVerification
+        $volta = strtok($volta, '#').'#envie-sua-mensagem';
+    }
 
     if (! isset($_POST['conexao_contato_nonce']) || ! wp_verify_nonce(sanitize_key(wp_unslash($_POST['conexao_contato_nonce'])), 'conexao_contato')) {
         wp_safe_redirect(add_query_arg('contato', 'erro', $volta));
@@ -76,7 +83,7 @@ function conexao_recebe_contato(): void
         exit;
     }
 
-    $destino = get_theme_mod('conexao_email', conexao_email_resposta());
+    $destino = conexao_email_formularios();
     $titulo = sprintf('[Site] %s', $assunto ?: 'Contato pelo site');
 
     $corpo = implode("\n", array_filter([

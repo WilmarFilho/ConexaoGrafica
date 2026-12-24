@@ -20,7 +20,13 @@ require_once get_template_directory().'/inc/menu.php';
 require_once get_template_directory().'/inc/faq.php';
 require_once get_template_directory().'/inc/ajuda.php';
 require_once get_template_directory().'/inc/manuscrito.php';
+require_once get_template_directory().'/inc/imprensa.php';
+require_once get_template_directory().'/inc/candidatura.php';
 require_once get_template_directory().'/inc/catalogo.php';
+require_once get_template_directory().'/inc/series.php';
+require_once get_template_directory().'/inc/proposta.php';
+require_once get_template_directory().'/inc/guias.php';
+require_once get_template_directory().'/inc/trocas.php';
 require_once get_template_directory().'/inc/seo.php';
 require_once get_template_directory().'/inc/categorias.php';
 require_once get_template_directory().'/inc/produto.php';
@@ -88,8 +94,8 @@ add_action('wp_enqueue_scripts', function () {
     // endereço do admin-ajax para o cálculo de frete da página do livro
     wp_localize_script('conexao', 'conexaoTema', ['ajax' => admin_url('admin-ajax.php')]);
 
-    // mapa azul do contato: só na página de contato e só com a chave do Google Maps salva
-    if (is_page('contato') && get_theme_mod('conexao_maps_chave', '') !== '') {
+    // mapa estilizado: só nas páginas que têm mapa e só com a chave do Google Maps salva
+    if (is_page(['contato', 'imprensa']) && get_theme_mod('conexao_maps_chave', '') !== '') {
         wp_enqueue_script('conexao-mapa', get_template_directory_uri().'/assets/js/mapa.js', [], conexao_versao_arquivo('/assets/js/mapa.js'), true);
     }
 }, 20);

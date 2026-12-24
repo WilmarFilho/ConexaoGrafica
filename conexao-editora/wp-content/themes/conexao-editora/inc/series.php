@@ -1,0 +1,188 @@
+<?php
+/**
+ * Página "Coleções e séries": quais são as séries e quais livros entram em
+ * cada uma. Vale a coleção marcada no produto ou o começo do título, para um
+ * volume novo entrar sozinho.
+ */
+
+if (! defined('ABSPATH')) {
+    exit;
+}
+
+/** Livros por página na grade: 5 colunas por 3 linhas, como no catálogo. */
+const CONEXAO_SERIES_POR_PAGINA = 15;
+
+function conexao_series(): array
+{
+    return apply_filters('conexao_series', [
+        'oftalmologia-cbo' => [
+            'nome' => 'Oftalmologia CBO',
+            'texto' => 'Obras do Conselho Brasileiro de Oftalmologia dedicadas à formação, atualização e prática profissional em oftalmologia.',
+            'colecoes' => ['cbo'],
+            'capa' => 'Série Oftalmologia CBO',
+        ],
+        'atualidades-sbus' => [
+            'nome' => 'Atualidades SBUS',
+            'texto' => 'Publicações da Sociedade Brasileira de Ultrassonografia que abordam avanços, técnicas e aplicações do diagnóstico por imagem.',
+            'colecoes' => ['sbus', 'serie-atualidades'],
+            'capa' => 'Atualidades em Ultrassonografia',
+        ],
+        'municipios-goianos' => [
+            'nome' => 'Escrevendo a História dos Municípios Goianos',
+            'texto' => 'Uma viagem pela história dos municípios de Goiás, resgatando suas origens, transformações e memórias.',
+            'titulo' => 'Escrevendo a História dos Municípios Goianos',
+        ],
+        'tracos-e-historias-de-goias' => [
+            'nome' => 'Traços e Histórias de Goiás',
+            'texto' => 'Conheça os lugares, personagens e acontecimentos que ajudam a construir a identidade cultural de Goiás.',
+            'titulo' => 'Traços e Histórias de Goiás',
+        ],
+    ]);
+}
+
+/**
+ * Livros publicados de uma série, em ordem de título.
+ *
+ * @return int[]
+ */
+function conexao_serie_ids(string $slug): array
+{
+    static $cache = [];
+
+    if (isset($cache[$slug])) {
+        return $cache[$slug];
+    }
+
+    $serie = conexao_series()[$slug] ?? null;
+
+    if (! $serie) {
+        return [];
+    }
+
+    global $wpdb;
+
+    $ids = [];
+
+    if (! empty($serie['colecoes'])) {
+        $ids = get_posts([
+            'post_type' => 'product',
+            'post_status' => 'publish',
+            'fields' => 'ids',
+            'numberposts' => -1,
+            'tax_query' => [['taxonomy' => 'colecao', 'field' => 'slug', 'terms' => $serie['colecoes']]],
+        ]);
+    }
+
+    if (! empty($serie['titulo'])) {
+        $ids = array_merge($ids, $wpdb->get_col($wpdb->prepare(
+            "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish' AND post_title LIKE %s",
+            $wpdb->esc_like($serie['titulo']).'%'
+        )));
+    }
+
+    if (! $ids) {
+        return $cache[$slug] = [];
+    }
+
+    // os escondidos do catálogo também ficam fora daqui
+    return $cache[$slug] = array_map('intval', get_posts([
+        'post_type' => 'product',
+        'post_status' => 'publish',
+        'fields' => 'ids',
+        'numberposts' => -1,
+        'post__in' => array_map('intval', $ids),
+        'orderby' => 'title',
+        'order' => 'ASC',
+        'tax_query' => [['taxonomy' => 'product_visibility', 'field' => 'name', 'terms' => 'exclude-from-catalog', 'operator' => 'NOT IN']],
+    ]));
+}
+
+/** Livro que empresta a capa ao cartão: o indicado em 'capa' ou o primeiro com imagem. */
+function conexao_serie_capa(string $slug): int
+{
+    $ids = array_filter(conexao_serie_ids($slug), 'has_post_thumbnail');
+    $comeco = conexao_series()[$slug]['capa'] ?? '';
+
+    foreach ($comeco !== '' ? $ids : [] as $id) {
+        if (str_starts_with(get_post_field('post_title', $id), $comeco)) {
+            return $id;
+        }
+    }
+
+    return (int) (reset($ids) ?: 0);
+}
+
+/** Séries marcadas no filtro, só as que existem. */
+function conexao_series_marcadas(): array
+{
+    return array_values(array_intersect(array_keys(conexao_series()), conexao_filtro_selecionado('serie')));
+}
+
+/** Ordenações da grade: rótulo e como consultar. */
+function conexao_series_ordenacoes(): array
+{
+    return [
+        'titulo' => ['Ordem por título', ['orderby' => 'title', 'order' => 'ASC']],
+        'recentes' => ['Mais recentes', ['orderby' => 'date', 'order' => 'DESC']],
+        'vendidos' => ['Mais vendidos', ['orderby' => ['meta_value_num' => 'DESC', 'title' => 'ASC'], 'meta_key' => 'total_sales']],
+    ];
+}
+
+/** Estado da página, lido do endereço (funciona sem JavaScript e cabe num link). */
+function conexao_series_estado(): array
+{
+    // phpcs:disable WordPress.Security.NonceVerification
+    $ordem = isset($_GET['ordem']) ? sanitize_key(wp_unslash($_GET['ordem'])) : '';
+
+    return [
+        'serie' => conexao_series_marcadas(),
+        'busca' => isset($_GET['busca']) && is_string($_GET['busca']) ? sanitize_text_field(wp_unslash($_GET['busca'])) : '',
+        'ordem' => isset(conexao_series_ordenacoes()[$ordem]) ? $ordem : 'titulo',
+        'visao' => ($_GET['visao'] ?? '') === 'lista' ? 'lista' : 'grade',
+        'pagina' => max(1, (int) ($_GET['pagina'] ?? 1)),
+    ];
+    // phpcs:enable
+}
+
+/** Link da página mantendo o estado e trocando só o que veio em $trocas. */
+function conexao_series_link(array $trocas = []): string
+{
+    $estado = array_merge(conexao_series_estado(), ['pagina' => 1], $trocas);
+    $padrao = ['serie' => [], 'busca' => '', 'ordem' => 'titulo', 'visao' => 'grade', 'pagina' => 1];
+    $partes = array_filter($estado, static fn ($valor, $chave) => $valor !== $padrao[$chave], ARRAY_FILTER_USE_BOTH);
+
+    return get_permalink(get_queried_object_id()).($partes ? '?'.http_build_query($partes) : '').'#livros-da-serie';
+}
+
+/** Campos escondidos que levam o resto do estado junto com um formulário. */
+function conexao_series_campos(array $menos): void
+{
+    $estado = array_diff_key(conexao_series_estado(), array_flip($menos), ['pagina' => 0]);
+
+    foreach ($estado as $chave => $valor) {
+        foreach ((array) $valor as $item) {
+            if ($item !== '') {
+                printf('<input type="hidden" name="%s" value="%s">', esc_attr(is_array($valor) ? $chave.'[]' : $chave), esc_attr($item));
+            }
+        }
+    }
+}
+
+/** Consulta da grade. */
+function conexao_series_consulta(array $estado): WP_Query
+{
+    $ids = [];
+
+    foreach ($estado['serie'] ?: array_keys(conexao_series()) as $slug) {
+        $ids = array_merge($ids, conexao_serie_ids($slug));
+    }
+
+    return new WP_Query([
+        'post_type' => 'product',
+        'post_status' => 'publish',
+        'post__in' => array_values(array_unique($ids)) ?: [0],
+        'posts_per_page' => CONEXAO_SERIES_POR_PAGINA,
+        'paged' => $estado['pagina'],
+        's' => $estado['busca'],
+    ] + conexao_series_ordenacoes()[$estado['ordem']][1]);
+}

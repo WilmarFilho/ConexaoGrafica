@@ -21,10 +21,7 @@ if (! defined('ABSPATH')) {
 
 <div class="barra-topo">
     <div class="container barra-topo__grade">
-        <p class="barra-topo__frete">
-            <img src="<?php echo esc_url(get_template_directory_uri().'/assets/img/icone-frete.png'); ?>" alt="" width="27" height="20">
-            Frete grátis acima de R$499
-        </p>
+        <?php conexao_selos_app(); ?>
 
         <?php
         if (has_nav_menu('topo')) {
@@ -64,7 +61,7 @@ if (! defined('ABSPATH')) {
                 <span class="hdr-acao__icone"><?php conexao_the_icon('usuario', 22); ?></span>
                 <span class="hdr-acao__texto">
                     <b>Minha conta</b>
-                    <span><?php echo is_user_logged_in() ? 'Meus pedidos' : 'Entrar | Criar conta'; ?></span>
+                    <span><?php echo is_user_logged_in() ? 'Meus pedidos' : 'Entrar <i aria-hidden="true">|</i> Criar conta'; ?></span>
                 </span>
             </a>
 

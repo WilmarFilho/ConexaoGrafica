@@ -30,12 +30,18 @@ $autores = conexao_autores($product);
         <p class="card-catalogo__autores">Autores: <?php echo esc_html($autores); ?></p>
     <?php endif; ?>
 
-    <p class="card-catalogo__preco">
-        <?php
-        // no cartão cabe um preço só: o menor dos formatos, ou "Grátis"
-        echo wp_kses_post(conexao_preco_livro($product));
-        ?>
-    </p>
+    <?php if (! empty($args['serie'])) : /* página Coleções e séries: sem preço, como no layout */ ?>
+        <p class="card-catalogo__preco card-catalogo__formatos">Formatos disponíveis</p>
 
-    <a class="btn btn--contorno btn--bloco btn--pequeno" href="<?php the_permalink(); ?>">Escolher formato</a>
+        <a class="btn btn--contorno btn--bloco btn--pequeno" href="<?php the_permalink(); ?>">Escolher</a>
+    <?php else : ?>
+        <p class="card-catalogo__preco">
+            <?php
+            // no cartão cabe um preço só: o menor dos formatos, ou "Grátis"
+            echo wp_kses_post(conexao_preco_livro($product));
+            ?>
+        </p>
+
+        <a class="btn btn--contorno btn--bloco btn--pequeno" href="<?php the_permalink(); ?>">Escolher formato</a>
+    <?php endif; ?>
 </article>

@@ -14,7 +14,15 @@
 
   var reserva = caixa.innerHTML;
 
-  var estilo = [
+  // Imprensa: mapa cinza com o pino azul da marca; Contato: mapa azul
+  var cinza = caixa.dataset.estilo === 'cinza';
+
+  var estilo = cinza ? [
+    { stylers: [{ saturation: -100 }] },
+    { featureType: 'landscape', stylers: [{ color: '#e3e3e3' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#b9b9b9' }] },
+    { featureType: 'water', stylers: [{ color: '#cfcfcf' }] }
+  ] : [
     { stylers: [{ hue: '#007fff' }, { saturation: 89 }] },
     { featureType: 'water', stylers: [{ color: '#ffffff' }] },
     { featureType: 'administrative.country', elementType: 'labels', stylers: [{ visibility: 'off' }] }
@@ -72,7 +80,7 @@
         title: caixa.dataset.titulo || '',
         icon: {
           path: 'M12 1.5C7.6 1.5 4 5 4 9.4 4 15.3 12 22.5 12 22.5s8-7.2 8-13.1C20 5 16.4 1.5 12 1.5zm0 11a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4z',
-          fillColor: '#00448B',
+          fillColor: cinza ? '#0197D4' : '#00448B',
           fillOpacity: 1,
           strokeColor: '#ffffff',
           strokeWeight: 1.5,

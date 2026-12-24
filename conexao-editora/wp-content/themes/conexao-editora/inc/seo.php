@@ -52,6 +52,46 @@ function conexao_seo_titulo(): string
         return $autor->name.': livros e biografia | '.$editora;
     }
 
+    if (is_page('imprensa')) {
+        return 'Imprensa: contatos e materiais | '.$editora;
+    }
+
+    if (is_page('aplicativo-de-leitura')) {
+        return 'Aplicativo de leitura: seus e-books no celular | '.$editora;
+    }
+
+    if (is_page('como-comprar')) {
+        return 'Como comprar livros na loja | '.$editora;
+    }
+
+    if (is_page('entrega-e-prazos')) {
+        return 'Entrega e prazos: frete por CEP e rastreio | '.$editora;
+    }
+
+    if (is_page('trocas-e-devolucoes')) {
+        return 'Trocas e devoluções de livros | '.$editora;
+    }
+
+    if (is_page('colecoes-e-series')) {
+        return 'Coleções e séries de livros | '.$editora;
+    }
+
+    if (is_page('vendas-corporativas')) {
+        return 'Vendas corporativas: livros para empresas e instituições | '.$editora;
+    }
+
+    if (is_page('premios-e-selos')) {
+        return 'Jabuti Acadêmico 2026: Do Achado ao Laudo | '.$editora;
+    }
+
+    if (is_page('direitos-autorais')) {
+        return 'Direitos autorais e integridade editorial | '.$editora;
+    }
+
+    if (is_page('trabalhe-conosco')) {
+        return 'Trabalhe conosco: envie seu currículo | '.$editora;
+    }
+
     return '';
 }
 
@@ -73,6 +113,46 @@ function conexao_seo_descricao(): string
         $bio = trim(wp_strip_all_tags((string) $autor->description));
 
         return conexao_seo_curto($bio !== '' ? $bio : sprintf('Livros de %s publicados pela Conexão Editora.', $autor->name));
+    }
+
+    if (is_page('imprensa')) {
+        return 'Contatos da Conexão Editora para a imprensa: entrevistas, informações sobre as obras, marca da editora e notícias.';
+    }
+
+    if (is_page('aplicativo-de-leitura')) {
+        return 'Leia seus e-books da Conexão Editora no celular ou tablet, mesmo sem internet. Baixe o aplicativo no Google Play ou na App Store.';
+    }
+
+    if (is_page('como-comprar')) {
+        return 'Veja como encontrar o livro, escolher o formato e pagar com Pix, boleto ou cartão na loja da Conexão Editora.';
+    }
+
+    if (is_page('entrega-e-prazos')) {
+        return 'Calcule o frete pelo CEP, acompanhe seu pedido e veja as etapas de entrega dos livros da Conexão Editora em todo o Brasil.';
+    }
+
+    if (is_page('trocas-e-devolucoes')) {
+        return 'Desistência, defeito ou livro trocado: registre sua solicitação de troca ou devolução na Conexão Editora e receba um número de protocolo.';
+    }
+
+    if (is_page('colecoes-e-series')) {
+        return 'Conheça as coleções da Conexão Editora: Oftalmologia CBO, Atualidades SBUS, Municípios Goianos e Traços e Histórias de Goiás.';
+    }
+
+    if (is_page('vendas-corporativas')) {
+        return 'Condições personalizadas para a compra de livros impressos e digitais para equipes, bibliotecas e instituições. Peça sua proposta à Conexão Editora.';
+    }
+
+    if (is_page('premios-e-selos')) {
+        return 'Do Achado ao Laudo, publicado pela Conexão Editora, conquistou o primeiro lugar na categoria Medicina do Prêmio Jabuti Acadêmico 2026.';
+    }
+
+    if (is_page('direitos-autorais')) {
+        return 'Saiba como consultar a licença de um livro ou capítulo da Conexão Editora e como comunicar uma questão relacionada à produção editorial.';
+    }
+
+    if (is_page('trabalhe-conosco')) {
+        return 'Envie seu currículo à Conexão Editora: editorial, revisão, design e produção gráfica, comercial ou atendimento.';
     }
 
     return '';

@@ -677,6 +677,16 @@
             if (!chamada.textContent) {
                 chamada.innerHTML = textoOriginal;
             }
+
+            // acima do limite do servidor o envio inteiro se perde: avisa antes
+            var limite = Number(areaArquivo.dataset.limite || 0);
+            var grande = limite && entrada.files.length && entrada.files[0].size > limite;
+
+            entrada.setCustomValidity(grande ? 'O arquivo passa do limite de ' + Math.round(limite / 1048576) + ' MB.' : '');
+
+            if (grande) {
+                entrada.reportValidity();
+            }
         };
 
         entrada.addEventListener('change', mostrarEscolhido);

@@ -169,39 +169,38 @@ function conexao_ajuda_topicos(): array
 }
 
 /**
- * Resposta sobre o parcelamento, montada com as parcelas que a Pagar.me oferece
- * de fato no pagamento (WooCommerce › Pagamentos › Cartão de crédito). Mudou a
- * configuração lá, a resposta acompanha: até N vezes sem juros, ou até X sem
- * juros e de X+1 a N com juros.
+ * Regra do parcelamento, montada com as parcelas que a Pagar.me oferece de fato
+ * no pagamento (WooCommerce › Pagamentos › Cartão de crédito). Mudou a
+ * configuração lá, o texto acompanha: até N vezes sem juros, ou até X sem juros
+ * e de X+1 a N com juros. Vazio quando não cabe numa frase só.
  */
-function conexao_ajuda_parcelas(): string
+function conexao_regra_parcelas(): string
 {
-    static $resposta = null;
+    static $regra = null;
 
-    if ($resposta !== null) {
-        return $resposta;
+    if ($regra !== null) {
+        return $regra;
     }
 
-    $fim = ' Confira os valores das parcelas e o total antes de confirmar.';
-    // sem a Pagar.me, ou com parcelas definidas por bandeira, a regra não cabe numa frase só
-    $resposta = 'Sim. No cartão de crédito, você pode parcelar a compra. As opções de parcelamento aparecem no pagamento.'.$fim;
+    // sem a Pagar.me, ou com parcelas definidas por bandeira
+    $regra = '';
 
     if (! class_exists('\Woocommerce\Pagarme\Model\CardInstallments')) {
-        return $resposta;
+        return $regra;
     }
 
     try {
         // um valor alto, para a parcela mínima (se houver) não encurtar a lista
         $opcoes = (array) (new \Woocommerce\Pagarme\Model\CardInstallments())->getInstallmentsByType(1000.0);
     } catch (\Throwable $erro) {
-        return $resposta;
+        return $regra;
     }
 
     $vezes = array_filter(array_map(static fn ($opcao): int => (int) ($opcao['value'] ?? 0), $opcoes));
     $maximo = $vezes ? max($vezes) : 0;
 
     if ($maximo < 2) {
-        return $resposta;
+        return $regra;
     }
 
     // até onde vai sem juros: as primeiras opções marcadas "s/juros" pelo plugin
@@ -225,7 +224,18 @@ function conexao_ajuda_parcelas(): string
         $regra = sprintf('em até %d vezes sem juros ou de %d a %d vezes com juros', $sem_juros, $sem_juros + 1, $maximo);
     }
 
-    return $resposta = 'Sim. No cartão de crédito, você pode pagar '.$regra.'.'.$fim;
+    return $regra;
+}
+
+/** Resposta da Central de Ajuda sobre o parcelamento. */
+function conexao_ajuda_parcelas(): string
+{
+    $regra = conexao_regra_parcelas();
+    $fim = ' Confira os valores das parcelas e o total antes de confirmar.';
+
+    return $regra === ''
+        ? 'Sim. No cartão de crédito, você pode parcelar a compra. As opções de parcelamento aparecem no pagamento.'.$fim
+        : 'Sim. No cartão de crédito, você pode pagar '.$regra.'.'.$fim;
 }
 
 /** Texto pronto para comparar na busca: minúsculas, sem acento, espaços simples. */
